@@ -17,6 +17,10 @@ def main(argv=None):
     q=sub.add_parser('verify-duplicates'); q.add_argument('--dataset',required=True); q.add_argument('--sessions',required=True); q.add_argument('--out',required=True)
     z=sub.add_parser('recover-dataset')
     for name in ('dataset','annotations','duplicates','adapter','out'): z.add_argument('--'+name,required=True)
+    rev=sub.add_parser('revise-evaluation')
+    for name in ('dataset','recovery','out'): rev.add_argument('--'+name,required=True)
+    probe=sub.add_parser('probe-map')
+    for name in ('features','adapter'): probe.add_argument('--'+name,required=True)
     gate=sub.add_parser('accept-dataset')
     for name in ('dataset','recovery','review','adapter','features'): gate.add_argument('--'+name,required=True)
     for name in ('verify-dataset','baseline'):
@@ -33,6 +37,13 @@ def main(argv=None):
         try:
             from .dataset import verify_dataset, baseline
             report=baseline(args.dataset) if args.command=='baseline' else {'dataset_id':verify_dataset(args.dataset)[0]['dataset_id'],'verified':True}
+        except (ValueError,OSError,KeyError,TypeError) as e: print(str(e),file=sys.stderr); return 3
+        print(json.dumps(report)); return 0
+    if args.command in ('revise-evaluation','probe-map'):
+        try:
+            from .dataset import evaluation_revision, probe_map
+            report=evaluation_revision(args.dataset,args.recovery,args.out) if args.command=='revise-evaluation' else probe_map(args.features,args.adapter)
+        except ImportError as e: print(str(e),file=sys.stderr); return 4
         except (ValueError,OSError,KeyError,TypeError) as e: print(str(e),file=sys.stderr); return 3
         print(json.dumps(report)); return 0
     if args.command=='accept-dataset':

@@ -53,7 +53,7 @@
   "S3": {
     "status": "partial",
     "dataset": "exploratory",
-    "tests_passed": 49,
+    "tests_passed": 51,
     "train": 186,
     "validation": 20,
     "test": 30,
@@ -75,7 +75,9 @@
     "duplicate_verifier": "operator full report 4896 frames; 151 groups; 14 cross-boundary; recomputed group consistency",
     "recovery_layer": "38 recovered train targets; 107 cross-boundary train targets removed; 107 train targets remain; 27 adapter candidates",
     "adapter_mapping": "13 literal IDs source verified; commit and historical profile unknown",
-    "acceptance_gate": "implemented; actual gate exit 3; validation/test overlap 1; runtime unverified"
+    "acceptance_gate": "implemented; actual gate exit 3; validation/test overlap 1; runtime unverified",
+    "evaluation_revision": "107/17/30 targets; three validation targets removed; original frozen",
+    "map_probe": "synthetic pure feature runtime passed; full runtime pending"
   },
   "S4": "pending",
   "S5": "pending",

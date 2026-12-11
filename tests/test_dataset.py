@@ -161,3 +161,18 @@ class AcceptanceTests(unittest.TestCase):
             p=Path(d)/'recovery'; shutil.copytree(args[1],p)
             with (p/'recovered_labels.jsonl').open('a') as f: f.write('\n')
             with self.assertRaises(ValueError): acceptance(args[0],p,*args[2:])
+
+
+class EvaluationRevision(unittest.TestCase):
+    def test_overlap(self):
+        from shadow.dataset import remove_evaluation_overlap
+        def row(split, group):
+            return dict(split=split,duplicate_group=group,raw_target='x',duration_ms=1,
+                        adapter_target=None,intent_target=None,adapter_candidate_id=0,quarantine_reasons=[])
+        rows=[row('train','a'),row('validation','b'),row('test','b')]
+        original=rows[2].copy()
+        self.assertEqual(remove_evaluation_overlap(rows),1)
+        self.assertIsNone(rows[1]['raw_target'])
+        self.assertEqual(rows[2],original)
+        with self.assertRaises(ValueError):
+            remove_evaluation_overlap([row('train','b'),row('test','b')])

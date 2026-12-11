@@ -505,3 +505,63 @@ def acceptance(directory, recovery, review, adapter, features):
     if any(overlaps.values()): blockers.append('cross-partition duplicate groups')
     if accuracy is None or accuracy<.95: blockers.append('screen accuracy below proposed gate or unavailable')
     return {'dataset_id':manifest['dataset_id'],'adapter_map':mapping,'static_map_shape':shape,'feature_source_sha256':digest(Path(features)), 'runtime_shape_verified':False,'scalar_shape':None,'sessions':sessions,'screen_accuracy':accuracy,'support':support,'target_masks':masks,'timing':timing,'independent_groups':{p:len(g) for p,g in groups_by.items()},'overlap_groups':overlaps,'blockers':blockers,'promotion_ready':False,'test_evaluated':False}
+
+
+def evaluation_revision(directory, recovery, out):
+    """Preserve test targets; remove validation targets sharing a test group."""
+    manifest, rows, _ = verify_dataset(directory)
+    recovery = Path(recovery)
+    m = json.loads((recovery/'manifest.json').read_text())
+    p = recovery/'recovered_labels.jsonl'
+    if m['dataset_id'] != manifest['dataset_id'] or digest(p) != m['labels_sha256']:
+        raise ValueError('recovery identity or hash mismatch')
+    labels = [json.loads(line) for line in p.read_text().splitlines()]
+    if [x['sample_id'] for x in labels] != [x['sample_id'] for x in rows]:
+        raise ValueError('recovery sample mismatch')
+    removed = remove_evaluation_overlap(labels)
+    data = jsonl(labels)
+    report = {'schema':'shadow/evaluation-revision/1','dataset_id':manifest['dataset_id'],
+              'recovery_sha256':m['labels_sha256'],'labels_sha256':hashlib.sha256(data.encode()).hexdigest(),
+              'removed_validation':removed,'retained':dict(Counter(x['split'] for x in labels if x['raw_target'] is not None)),
+              'promotion_ready':False,'test_evaluated':False}
+    report['revision_id'] = hashlib.sha256(canonical(report).encode()).hexdigest()
+    publish(out,[('evaluation_labels.jsonl',data),('manifest.json',canonical(report))])
+    return report
+
+
+def remove_evaluation_overlap(labels):
+    groups = {p:{x['duplicate_group'] for x in labels if x['split']==p and x['raw_target'] is not None} for p in PARTS}
+    if None in set.union(*groups.values()) or groups['train'] & (groups['validation'] | groups['test']):
+        raise ValueError('missing group or training leakage')
+    removed = 0
+    for x in labels:
+        if x['split']=='validation' and x['raw_target'] is not None and x['duplicate_group'] in groups['test']:
+            for key in ('raw_target','duration_ms','adapter_target','intent_target','adapter_candidate_id'):
+                x[key] = None
+            x['quarantine_reasons'].append('validation_test_duplicate')
+            removed += 1
+    return removed
+
+
+def probe_map(features, adapter):
+    """Execute only the trusted pure feature module, never the game environment."""
+    import importlib.util
+    import numpy as np
+    path = Path(features)
+    before = digest(path)
+    spec = importlib.util.spec_from_file_location('shadow_probe_features', path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    grid = [['.']*27 for _ in range(12)]
+    grid[6][13] = '@'
+    grid[0][0] = '?'
+    result = module.map_planes(grid)
+    if (result.shape != (16,12,27) or result.dtype != np.float32 or
+        not np.isin(result,[0,1]).all() or result[module.PLANES.index('player'),6,13]!=1 or
+        result[module.PLANES.index('unknown'),0,0]!=1 or digest(path)!=before):
+        raise ValueError('map runtime contract mismatch')
+    return {'map_runtime_verified':True,'map_shape':list(result.shape),'dtype':str(result.dtype),
+            'planes':module.PLANES,'feature_sha256':before,'adapter_sha256':digest(Path(adapter)),
+            'static_action_count':len(adapter_mapping(adapter)), 'action_runtime_verified':False,
+            'scalar_runtime_verified':False,'extractor_runtime_verified':False,'legal_mask_verified':False,
+            'game_launched':False,'promotion_ready':False}
