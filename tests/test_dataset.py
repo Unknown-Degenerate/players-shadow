@@ -68,3 +68,60 @@ class Dataset(unittest.TestCase):
             b=baseline(p); self.assertEqual(b['accuracy']['majority'],1); self.assertFalse(b['test_evaluated']); self.assertEqual(b['previous_action_covered'],0)
             (p/'labels.jsonl').write_text('tampered')
             with self.assertRaises(ValueError): verify_dataset(p)
+
+    def test_annotation_agreement(self):
+        import tempfile, json
+        from pathlib import Path
+        from unittest.mock import patch
+        from shadow.dataset import review_annotations, jsonl
+        r=rows(); q=review_sample(r)[0]
+        a=dict(q,reviewer='one',labels={'screen_type':'GAMEPLAY'})
+        b=dict(q,reviewer='two',labels={'screen_type':'UNKNOWN'})
+        with tempfile.TemporaryDirectory() as d, patch('shadow.dataset.verify_dataset',return_value=({'dataset_id':'fixture','seed':42},r,[])):
+            p=Path(d); f=p/'annotations.jsonl'; f.write_text(jsonl([a,b]))
+            report=review_annotations(p/'dataset',f,p/'review')
+            self.assertEqual(report['fields']['screen_type']['pairwise_agreement'],0)
+            self.assertEqual(len(report['conflicts']),1)
+            f.write_text(jsonl([a,a]))
+            with self.assertRaises(ValueError): review_annotations(p/'dataset',f,p/'bad')
+            f.write_text(jsonl([dict(a,frame_sha256='wrong')]))
+            with self.assertRaises(ValueError): review_annotations(p/'dataset',f,p/'bad')
+
+    def test_resume(self):
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import patch
+        from shadow.dataset import build
+        r=rows()
+        for i,x in enumerate(r): x['frame_sha256']=str(i)
+        segments=[dict(sample_id=x['sample_id'],segment_id=None) for x in r]
+        inputs=(r,segments,{'sessions':[]},{'parser_sha256':'p','adapter_glyph_seed_sha256':'g'},{'source':'h'})
+        with tempfile.TemporaryDirectory() as d, patch('shadow.dataset.load_inputs',return_value=inputs):
+            out=Path(d)/'dataset'
+            first=build('a','e',out,resume=True)
+            self.assertEqual(first,build('a','e',out,resume=True))
+            with self.assertRaises(ValueError): build('a','e',out,seed=43,resume=True)
+            (out/'labels.jsonl').write_text('tampered')
+            with self.assertRaises(ValueError): build('a','e',out,resume=True)
+
+    def test_review_layer(self):
+        import tempfile, json
+        from pathlib import Path
+        from unittest.mock import patch
+        from shadow.dataset import reviewed_layer, jsonl
+        r=rows(3)
+        labels=label_rows(r,[dict(sample_id=x['sample_id'],segment_id='seg') for x in r])
+        for x in labels: x.update(split='train',raw_target=['GAMEPLAY','h'],duration_ms=100)
+        record=dict(sample_id='s:0',labels={'screen_type':'MODAL'})
+        def review(directory, annotations, out):
+            out.mkdir(); (out/'annotations.jsonl').write_text(jsonl([record]))
+            return {'annotations_sha256':'hash'}
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)
+            with patch('shadow.dataset.verify_dataset',return_value=({'dataset_id':'id'},r,labels)), patch('shadow.dataset.review_annotations',side_effect=review):
+                report=reviewed_layer(p/'dataset',p/'annotations',p/'out')
+            self.assertEqual(report['quarantined'],3)
+            self.assertEqual(report['confusion_human_by_parser']['MODAL']['GAMEPLAY'],1)
+            result=[json.loads(x) for x in (p/'out'/'reviewed_labels.jsonl').read_text().splitlines()]
+            self.assertTrue(all(x['raw_target'] is None and x['duration_ms'] is None and x['split']=='train' for x in result))
+            self.assertEqual(labels[0]['raw_target'],['GAMEPLAY','h'])

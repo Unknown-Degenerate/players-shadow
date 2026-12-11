@@ -11,9 +11,12 @@ def main(argv=None):
     m=sub.add_parser('map-actions'); m.add_argument('--audit',required=True); m.add_argument('--extraction',required=True); m.add_argument('--out',required=True)
     j=sub.add_parser('associate'); j.add_argument('--audit',required=True); j.add_argument('--extraction',required=True); j.add_argument('--out',required=True)
     d=sub.add_parser('split'); d.add_argument('--audit',required=True); d.add_argument('--extraction',required=True); d.add_argument('--out',required=True); d.add_argument('--seed',type=int,default=42)
+    d.add_argument('--resume',action='store_true')
+    r=sub.add_parser('review'); r.add_argument('--dataset',required=True); r.add_argument('--annotations'); r.add_argument('--out')
+    h=sub.add_parser('integrate-review'); h.add_argument('--dataset',required=True); h.add_argument('--annotations',required=True); h.add_argument('--out',required=True)
     for name in ('verify-dataset','baseline'):
         v=sub.add_parser(name); v.add_argument('--dataset',required=True)
-    for name in ('review','train','evaluate','export'): sub.add_parser(name,help='Not implemented')
+    for name in ('train','evaluate','export'): sub.add_parser(name,help='Not implemented')
     args=p.parse_args(argv)
     if args.command in ('segment','map-actions','associate'):
         try:
@@ -27,10 +30,22 @@ def main(argv=None):
             report=baseline(args.dataset) if args.command=='baseline' else {'dataset_id':verify_dataset(args.dataset)[0]['dataset_id'],'verified':True}
         except (ValueError,OSError,KeyError,TypeError) as e: print(str(e),file=sys.stderr); return 3
         print(json.dumps(report)); return 0
+    if args.command=='integrate-review':
+        try:
+            from .dataset import reviewed_layer
+            report=reviewed_layer(args.dataset,args.annotations,args.out)
+        except (ValueError,OSError,KeyError,TypeError) as e: print(str(e),file=sys.stderr); return 3
+        print(json.dumps(report)); return 0
+    if args.command=='review':
+        try:
+            from .dataset import review_annotations
+            report=review_annotations(args.dataset,args.annotations,args.out)
+        except (ValueError,OSError,KeyError,TypeError) as e: print(str(e),file=sys.stderr); return 3
+        print(json.dumps(report)); return 0
     if args.command=='split':
         try:
             from .dataset import build
-            report=build(args.audit,args.extraction,args.out,args.seed)
+            report=build(args.audit,args.extraction,args.out,args.seed,resume=args.resume)
         except (ValueError,OSError,KeyError,TypeError) as e: print(str(e),file=sys.stderr); return 2
         print(json.dumps(report)); return 0
     if args.command=='extract':

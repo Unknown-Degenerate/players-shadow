@@ -38,3 +38,8 @@ Full integration archive validated against recomputed segmentation, mapping and 
 
 ## S3 continuation
 44 tests passed. Frozen dataset verification and validation-only baseline CLI implemented and executed on existing dataset. Exact cross-partition hash check passed. No dataset changes; full raw perceptual duplicate verification blocked. See HANDOFF.md.
+
+S3 revision 3: 44 baseline / 46 updated tests passed. Annotation ingestion and pairwise agreement tested synthetically; real queue exported, no actual judgments. Real full input recomputation and existing dataset resume passed, unchanged dataset ID. Restart recovery only; no per-stage journal. See root reports/s03-v3-*. S3 partial.
+
+## S3 revision 4 — human review layer
+46 baseline and 47 updated tests passed. Actual 214 judgments revalidated; 183 screen matches, 31 disagreements, 77 intent annotations. `shadow integrate-review --dataset DIR --annotations FILE --out NEW_DIR` publishes separate reviewed_labels.jsonl and manifest.json; 4896 rows, 5 affected segments, 181 rows quarantined, retained raw targets 176 train / 20 validation / 30 test. Original dataset unchanged. Intent evidence retained without automatic target; no test evaluation. Confusion matrix includes reviewed test examples for parser audit only; do not use for tuning. Proposed 95% screen gate not met. GUI keyboard version included, not GUI-tested here. Full raw screenshots unavailable, so duplicate quarantine unchanged. Next: independent duplicate verification on host and per-stage journal. S3 partial, S4 not started.

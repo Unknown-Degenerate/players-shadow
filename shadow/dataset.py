@@ -127,7 +127,7 @@ def review_sample(rows, seed=42):
              'frame_sha256':r['frame_sha256'],'reviewer':None,'labels':None} for r in chosen]
 
 
-def build(audit, extraction, out, seed=42):
+def build(audit, extraction, out, seed=42, resume=False):
     rows, segments, audit_meta, meta, hashes = load_inputs(audit, extraction)
     labels = label_rows(rows, segments, seed)
     counts = Counter(r['split'] for r in labels)
@@ -149,7 +149,12 @@ def build(audit, extraction, out, seed=42):
                 'output_hashes':{k:hashlib.sha256(v.encode()).hexdigest() for k,v in files.items()}}
     manifest['dataset_id']=hashlib.sha256(canonical(manifest).encode()).hexdigest()
     files['manifest.json']=canonical(manifest)+'\n'
-    publish(out,files.items())
+    if resume and Path(out).exists():
+        existing, _, _ = verify_dataset(out)
+        if existing != manifest:
+            raise ValueError('resume inputs or configuration differ')
+    else:
+        publish(out,files.items())
     return {'dataset_id':manifest['dataset_id'],'counts':dict(counts),'exploratory':True,
             'promotion_ready':False}
 
@@ -219,3 +224,136 @@ def baseline(directory):
             'accuracy':{k:v/support if support else None for k,v in scores.items()},
             'previous_action_policy':'adjacent retained validation action in same non-null segment; otherwise abstain counted incorrect',
             'test_evaluated':False,'descriptive_only':True}
+
+
+INTENTS = {'EXPLORE','DESCEND','LOOT','GEAR','RECOVER','ALTAR','UNKNOWN'}
+SCREENS = {'GAMEPLAY','UNKNOWN','INVENTORY','MODAL','YES_NO_PROMPT','DEATH','PRESS_ANY_KEY'}
+
+
+def review_annotations(directory, annotations=None, out=None):
+    """Validate human judgments against frozen queue; never modify training labels."""
+    manifest, rows, labels = verify_dataset(directory)
+    queue = review_sample(rows, manifest['seed'])
+    if annotations is None:
+        return {'dataset_id':manifest['dataset_id'], 'queue':queue}
+    if out is None:
+        raise ValueError('review output required')
+    root = Path(directory).resolve()
+    if Path(out).resolve().is_relative_to(root):
+        raise ValueError('review output must be outside frozen dataset')
+    expected = {r['sample_id']:r for r in queue}
+    by_id = {r['sample_id']:r for r in rows}
+    records = []; seen = set(); votes = defaultdict(list)
+    source_hash = digest(Path(annotations))
+    for line in Path(annotations).read_text().splitlines():
+        r = json.loads(line)
+        if not isinstance(r,dict) or set(r) != {'sample_id','session_id','frame','frame_sha256','reviewer','labels'}:
+            raise ValueError('invalid annotation fields')
+        sid = r['sample_id']; q = expected.get(sid)
+        if q is None or any(r[k]!=q[k] for k in ('session_id','frame','frame_sha256')):
+            raise ValueError('annotation identity mismatch')
+        reviewer = r['reviewer']
+        if not isinstance(reviewer,str) or not reviewer.strip() or reviewer != reviewer.strip():
+            raise ValueError('invalid reviewer')
+        key = (sid,reviewer)
+        if key in seen: raise ValueError('duplicate reviewer judgment')
+        seen.add(key)
+        fields = r['labels']
+        if not isinstance(fields,dict) or not fields or not set(fields)<= {'screen_type','canonical_action','intent'}:
+            raise ValueError('invalid label fields')
+        for field,value in fields.items():
+            if field=='screen_type' and value not in SCREENS | {None}:
+                raise ValueError('invalid screen type')
+            if field=='canonical_action' and value not in (None,by_id[sid]['canonical_action']):
+                raise ValueError('only accept or reject recorded action candidate')
+            if field=='intent':
+                if not isinstance(value,dict) or set(value)!= {'value','confidence','evidence_ids','alternatives'}:
+                    raise ValueError('invalid intent evidence')
+                if value['value'] not in INTENTS or type(value['confidence']) not in (int,float) or not 0<=value['confidence']<=1:
+                    raise ValueError('invalid intent or confidence')
+                if value['evidence_ids'] != [sid] or not isinstance(value['alternatives'],list) or any(x not in INTENTS for x in value['alternatives']):
+                    raise ValueError('intent evidence must reference reviewed sample')
+                value = value['value']
+            votes[(sid,field)].append(value)
+        records.append(r)
+    if digest(Path(annotations)) != source_hash: raise ValueError('annotations changed')
+    stats = {}; conflicts = []
+    for (sid,field), values in sorted(votes.items()):
+        stat = stats.setdefault(field,dict(reviewed=0,double_labelled=0,unanimous=0,pairs=0,agreeing_pairs=0,parser_compared=0,parser_errors=0))
+        stat['reviewed'] += 1
+        if len(values)>1:
+            stat['double_labelled'] += 1
+            stat['unanimous'] += len(set(values))==1
+            stat['pairs'] += len(values)*(len(values)-1)//2
+            stat['agreeing_pairs'] += sum(n*(n-1)//2 for n in Counter(values).values())
+            if len(set(values))>1: conflicts.append({'sample_id':sid,'field':field,'votes':values})
+        if field in ('screen_type','canonical_action') and len(set(values))==1:
+            stat['parser_compared'] += 1
+            stat['parser_errors'] += values[0]!=by_id[sid][field]
+    for stat in stats.values():
+        stat['pairwise_agreement'] = stat['agreeing_pairs']/stat['pairs'] if stat['pairs'] else None
+    report = {'schema':'shadow/review/1','dataset_id':manifest['dataset_id'],'annotations_sha256':source_hash,
+              'queue_size':len(queue),'judgments':len(records),'reviewed_samples':len({r['sample_id'] for r in records}),
+              'fields':stats,'conflicts':conflicts,'training_labels_modified':False,'certified':False}
+    publish(out,[('annotations.jsonl',jsonl(records)),('review.json',canonical(report)+'\n')])
+    return report
+
+
+def reviewed_layer(directory, annotations, out):
+    """Publish conservative human evidence; never change frozen split membership."""
+    import tempfile
+    manifest, rows, labels = verify_dataset(directory)
+    root = Path(directory).resolve()
+    if Path(out).resolve().is_relative_to(root):
+        raise ValueError('output inside frozen dataset')
+    with tempfile.TemporaryDirectory() as tmp:
+        checked = Path(tmp)/'review'
+        report = review_annotations(directory, annotations, checked)
+        records = [json.loads(line) for line in (checked/'annotations.jsonl').read_text().splitlines()]
+    votes = defaultdict(list)
+    for record in records:
+        votes[record['sample_id']].append(record)
+    by_id = {r['sample_id']:r for r in rows}
+    confusion = defaultdict(Counter)
+    unsafe_segments = set()
+    unsafe = set()
+    for sid, records in votes.items():
+        screens = {r['labels']['screen_type'] for r in records if 'screen_type' in r['labels']}
+        predicted = by_id[sid]['screen_type']
+        if len(screens)==1:
+            confusion[str(next(iter(screens)))][str(predicted)] += 1
+        if screens and screens != {predicted}:
+            unsafe.add(sid)
+    for label in labels:
+        if label['sample_id'] in unsafe and label['segment_id'] is not None:
+            unsafe_segments.add(label['segment_id'])
+    result = []
+    for label in labels:
+        sid = label['sample_id']; records = votes.get(sid, [])
+        screens = {r['labels']['screen_type'] for r in records if 'screen_type' in r['labels']}
+        reasons = []
+        if sid in unsafe: reasons.append('screen_disagreement_or_conflict')
+        if label['segment_id'] in unsafe_segments: reasons.append('affected_segment')
+        if any('canonical_action' in r['labels'] and r['labels']['canonical_action'] is None for r in records):
+            reasons.append('action_rejected')
+        # Reviewed test evidence is retained for audit only, never a training target.
+        result.append({'sample_id':sid,'split':label['split'],
+                       'human_screen':next(iter(screens)) if len(screens)==1 else None,
+                       'screen_conflict':len(screens)>1,'annotations':records,
+                       'quarantine_reasons':reasons,
+                       'raw_target':None if reasons else label['raw_target'],
+                       'duration_ms':None if reasons else label['duration_ms'],
+                       'adapter_target':None,'intent_target':None,
+                       'segment_id':None if reasons else label['segment_id']})
+    data = jsonl(result)
+    summary = {'schema':'shadow/review-layer/1','dataset_id':manifest['dataset_id'],
+               'annotations_sha256':report['annotations_sha256'], 'review':report,
+               'confusion_human_by_parser':dict(confusion), 'rows':len(result),
+               'screen_disagreements_or_conflicts':len(unsafe),
+               'affected_segments':len(unsafe_segments),
+               'quarantined':sum(bool(r['quarantine_reasons']) for r in result),
+               'retained_raw_targets':dict(Counter(r['split'] for r in result if r['raw_target'] is not None)),
+               'labels_sha256':hashlib.sha256(data.encode()).hexdigest(),
+               'test_evaluated':False,'intent_policy':'evidence only; no automatic target'}
+    publish(out,[('reviewed_labels.jsonl',data),('manifest.json',canonical(summary)+'\n')])
+    return summary
