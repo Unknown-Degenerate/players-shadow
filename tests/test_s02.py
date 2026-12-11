@@ -33,3 +33,20 @@ class Segmentation(unittest.TestCase):
         self.assertNotIn('segment_id',rows[0])
         with self.assertRaises(ValueError): segment(rows,states+states[:1])
         with self.assertRaises(ValueError): segment(rows+rows[:1],states)
+
+class ActionMapping(unittest.TestCase):
+    def test_gameplay(self):
+        from shadow.align import map_action
+        row = dict(sample_id='s:1', eligible_action=True, focus_at_release=True)
+        for key, expected in [('up','MOVE_N'),('h','MOVE_W'),('u','MOVE_NE'),('g','PICKUP'),('i','INVENTORY')]:
+            result = map_action(dict(row, raw_key=key), 'GAMEPLAY')
+            self.assertEqual(result['canonical_action'], expected)
+            self.assertIsNone(result['adapter_action_id'])
+    def test_ambiguity(self):
+        from shadow.align import map_action
+        row = dict(sample_id='s:1', eligible_action=True, focus_at_release=True)
+        for key in ('space','t','p','o','escape','7','U'):
+            self.assertIsNone(map_action(dict(row,raw_key=key),'GAMEPLAY')['canonical_action'])
+        for screen in ('INVENTORY','UNKNOWN',None):
+            self.assertIsNone(map_action(dict(row,raw_key='u'),screen)['canonical_action'])
+        self.assertIsNone(map_action(dict(row,raw_key='h',focus_at_release=False),'GAMEPLAY')['canonical_action'])

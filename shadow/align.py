@@ -104,7 +104,7 @@ def segment(rows, states):
     return result
 
 
-def segment_reports(audit, extraction, out):
+def segment_reports(audit, extraction, out, *, actions=False):
     """Write a new sidecar in an existing report directory, without overwrites."""
     import json
     import os
@@ -120,12 +120,18 @@ def segment_reports(audit, extraction, out):
     rows = [json.loads(line) for line in a.read_text().splitlines()]
     states = [json.loads(line) for line in e.read_text().splitlines()]
     result = segment(rows, states)
+    if actions:
+        by_id = {r['sample_id']: r for r in rows}
+        result = [dict(r, **{k: v for k, v in map_action(by_id[r['sample_id']], r['screen_type']).items() if k not in r}) for r in result]
     if hashes != [digest(a), digest(e)]:
         raise ValueError('input changed during segmentation')
-    report = {'schema': 'shadow/segments/1', 'aligned_sha256': hashes[0],
+    report = {'schema': 'shadow/actions/1' if actions else 'shadow/segments/1', 'aligned_sha256': hashes[0],
               'states_sha256': hashes[1], 'rows': result,
               'segment_count': len({r['segment_id'] for r in result if r['segment_id'] is not None}),
               'missing_states': sum(r['screen_type'] is None for r in result)}
+    if actions:
+        report['mapped_actions'] = sum(r['canonical_action'] is not None for r in result)
+        report['adapter_ids_verified'] = False
     fd, name = tempfile.mkstemp(dir=dest.parent, prefix='.segments-')
     try:
         with os.fdopen(fd, 'w') as f:
@@ -135,3 +141,34 @@ def segment_reports(audit, extraction, out):
     finally:
         os.unlink(name)
     return {k: v for k, v in report.items() if k != 'rows'}
+
+
+# Canonical reference §3 and Player's Shadow §4: raw keys, not macro outcomes.
+_GAMEPLAY_KEYS = {
+    'up': 'MOVE_N', 'k': 'MOVE_N', 'down': 'MOVE_S', 'j': 'MOVE_S',
+    'left': 'MOVE_W', 'h': 'MOVE_W', 'right': 'MOVE_E', 'l': 'MOVE_E',
+    'y': 'MOVE_NW', 'u': 'MOVE_NE', 'b': 'MOVE_SW', 'n': 'MOVE_SE',
+    'g': 'PICKUP', 'i': 'INVENTORY',
+}
+
+
+def map_action(row, screen):
+    """Return a candidate canonical action, never a verified game outcome."""
+    key = row.get('raw_key')
+    context = 'gameplay' if screen == 'GAMEPLAY' else (
+        'menu' if screen in ('INVENTORY', 'MENU', 'SETTINGS') else None)
+    action = None
+    reason = 'unsupported_or_contextual_key'
+    if not row.get('eligible_action') or row.get('focus_at_release') is not True:
+        reason = 'ambiguous_recording'
+    elif context != 'gameplay':
+        reason = 'non_gameplay_or_unknown'
+    elif isinstance(key, str):
+        action = _GAMEPLAY_KEYS.get(key)
+        if action is None and key in ('Up', 'Down', 'Left', 'Right'):
+            action = _GAMEPLAY_KEYS[key.lower()]
+        if action is not None:
+            reason = 'canonical_key_candidate'
+    return dict(sample_id=row['sample_id'], raw_key=key, screen_type=screen,
+                canonical_action=action, adapter_action_id=None,
+                action_context=context, mapping_reason=reason)

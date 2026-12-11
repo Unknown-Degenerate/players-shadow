@@ -1,5 +1,5 @@
 {
-  "revision": 8,
+  "revision": 9,
   "S0": {
     "repository_cli": "tested",
     "source_manifest": "tested",
@@ -31,7 +31,13 @@
     "bundle_glyph_comparison": "91 matches, zero conflicts, 10 additional masks quarantined pending labelled evidence",
     "optional_knowledge": "tested on 3 real frames",
     "canonical_export": "operator successfully exported; upstream source not supplied",
-    "canonical_pilot": "3 frames, zero errors, enrichment disabled"
+    "canonical_pilot": "3 frames, zero errors, enrichment disabled",
+    "canonical_action_mapping": {
+      "implementation": "candidate mapping implemented",
+      "regression_tests": "38 passed in archive-based workspace",
+      "adapter_action_ids": "pending verification",
+      "local_integration": "pending"
+    }
   },
   "S3": "pending",
   "S4": "pending",

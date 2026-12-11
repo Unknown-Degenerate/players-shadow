@@ -26,3 +26,6 @@ Operator supplied canonical export; exact payload bytes preserved in evidence/ca
 
 ## S2.2 segmentation
 Existing align.py and CLI now support `shadow segment --audit AUDIT_DIR --extraction EXTRACTION_DIR --out EXISTING_REPORT_DIR/segments.json`. Sidecar joins session/frame/SHA256, orders by action ID, breaks on non-gameplay, missing states, unverified focus, ambiguous actions, ID/timestamp discontinuity or gap >5s. No successor or training labels; no original changes. 36 regression tests passed in archive-based workspace; local adapter compatibility and full dataset remain unverified.
+
+## S2.3 canonical action candidates
+`python -m shadow map-actions --audit AUDIT_DIR --extraction EXTRACTION_DIR --out EXISTING_REPORT_DIR/actions.json` reuses segmentation joins and atomic publication. Gameplay vi/arrows, g and i map to canonical candidates per Shadow §4; ambiguous keys, menus and unverified focus remain null. Adapter IDs remain null pending current pinned adapter evidence. No macro outcomes, training labels or raw edits. Archive-based regression suite: 38 passed; local integration pending.
