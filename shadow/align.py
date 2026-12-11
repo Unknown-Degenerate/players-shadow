@@ -104,7 +104,7 @@ def segment(rows, states):
     return result
 
 
-def segment_reports(audit, extraction, out, *, actions=False):
+def segment_reports(audit, extraction, out, *, actions=False, associate=False):
     """Write a new sidecar in an existing report directory, without overwrites."""
     import json
     import os
@@ -123,11 +123,14 @@ def segment_reports(audit, extraction, out, *, actions=False):
     if actions:
         by_id = {r['sample_id']: r for r in rows}
         result = [dict(r, **{k: v for k, v in map_action(by_id[r['sample_id']], r['screen_type']).items() if k not in r}) for r in result]
+    segmentation = result
+    if associate:
+        result = associate_states(rows, states, result)
     if hashes != [digest(a), digest(e)]:
         raise ValueError('input changed during segmentation')
-    report = {'schema': 'shadow/actions/1' if actions else 'shadow/segments/1', 'aligned_sha256': hashes[0],
+    report = {'schema': 'shadow/associated/1' if associate else 'shadow/actions/1' if actions else 'shadow/segments/1', 'aligned_sha256': hashes[0],
               'states_sha256': hashes[1], 'rows': result,
-              'segment_count': len({r['segment_id'] for r in result if r['segment_id'] is not None}),
+              'segment_count': len({r['segment_id'] for r in segmentation if r['segment_id'] is not None}),
               'missing_states': sum(r['screen_type'] is None for r in result)}
     if actions:
         report['mapped_actions'] = sum(r['canonical_action'] is not None for r in result)
@@ -172,3 +175,35 @@ def map_action(row, screen):
     return dict(sample_id=row['sample_id'], raw_key=key, screen_type=screen,
                 canonical_action=action, adapter_action_id=None,
                 action_context=context, mapping_reason=reason)
+
+
+def associate_states(rows, states, mappings):
+    """References are zero-based JSONL line indices, bound by states_sha256."""
+    index = {}
+    for i, item in enumerate(states):
+        e = item['evidence']
+        key = (e['session_id'], e['frame'], e['frame_sha256'])
+        if key in index:
+            raise ValueError('duplicate state identity')
+        index[key] = (i, item)
+    by_id = {r['sample_id']: r for r in mappings}
+    if len(by_id) != len(mappings) or set(by_id) != {r['sample_id'] for r in rows}:
+        raise ValueError('mapping identity mismatch')
+    result = []
+    for row in rows:
+        m = by_id[row['sample_id']]
+        match = index.get((row['session_id'], row['frame'], row['frame_sha256'])) if row['frame_sha256'] else None
+        ref = content = None
+        if match is not None:
+            i, item = match
+            if m['screen_type'] != item['evidence']['screen_type']:
+                raise ValueError('screen mismatch')
+            ref = f'states.jsonl#{i}'
+            content = item['state'].get('content_hash')
+        elif m['screen_type'] is not None:
+            raise ValueError('missing mapped state')
+        result.append(dict(row, state_ref=ref, content_hash=content,
+                           screen_type=m['screen_type'], canonical_action=m['canonical_action'],
+                           adapter_action_id=m['adapter_action_id'], action_context=m['action_context'],
+                           eligible_transition=False))
+    return result

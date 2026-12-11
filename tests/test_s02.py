@@ -50,3 +50,18 @@ class ActionMapping(unittest.TestCase):
         for screen in ('INVENTORY','UNKNOWN',None):
             self.assertIsNone(map_action(dict(row,raw_key='u'),screen)['canonical_action'])
         self.assertIsNone(map_action(dict(row,raw_key='h',focus_at_release=False),'GAMEPLAY')['canonical_action'])
+
+class Association(unittest.TestCase):
+    def test_exact_join_and_missing(self):
+        from shadow.align import associate_states, map_action
+        rows=[dict(sample_id=str(i),session_id='s',frame=str(i),frame_sha256='hash',raw_key='up',eligible_action=True,focus_at_release=True) for i in range(2)]
+        states=[dict(evidence=dict(session_id='s',frame='0',frame_sha256='hash',screen_type='GAMEPLAY'),state=dict(content_hash=None))]
+        maps=[map_action(rows[0],'GAMEPLAY'),map_action(rows[1],None)]
+        result=associate_states(rows,states,maps)
+        self.assertEqual(result[0]['state_ref'],'states.jsonl#0')
+        self.assertEqual(result[0]['canonical_action'],'MOVE_N')
+        self.assertIsNone(result[1]['state_ref'])
+        self.assertFalse(result[0]['eligible_transition'])
+        self.assertNotIn('state_ref',rows[0])
+        with self.assertRaises(ValueError): associate_states(rows,states+states,maps)
+        with self.assertRaises(ValueError): associate_states(rows,states,maps[:1])

@@ -9,12 +9,13 @@ def main(argv=None):
     e=sub.add_parser('extract'); e.add_argument('--sessions',required=True); e.add_argument('--knowledge'); e.add_argument('--adapter',required=True); e.add_argument('--out',required=True); e.add_argument('--limit',type=int,default=30)
     g=sub.add_parser('segment'); g.add_argument('--audit',required=True); g.add_argument('--extraction',required=True); g.add_argument('--out',required=True)
     m=sub.add_parser('map-actions'); m.add_argument('--audit',required=True); m.add_argument('--extraction',required=True); m.add_argument('--out',required=True)
+    j=sub.add_parser('associate'); j.add_argument('--audit',required=True); j.add_argument('--extraction',required=True); j.add_argument('--out',required=True)
     for name in ('review','split','train','evaluate','export'): sub.add_parser(name,help='Not implemented')
     args=p.parse_args(argv)
-    if args.command in ('segment','map-actions'):
+    if args.command in ('segment','map-actions','associate'):
         try:
             from .align import segment_reports
-            report=segment_reports(args.audit,args.extraction,args.out,actions=args.command=='map-actions')
+            report=segment_reports(args.audit,args.extraction,args.out,actions=args.command!='segment',associate=args.command=='associate')
         except (ValueError,OSError,KeyError,TypeError) as e: print(str(e),file=sys.stderr); return 2
         print(json.dumps(report)); return 0
     if args.command=='extract':

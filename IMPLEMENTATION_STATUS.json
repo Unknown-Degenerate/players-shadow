@@ -1,5 +1,5 @@
 {
-  "revision": 9,
+  "revision": 10,
   "S0": {
     "repository_cli": "tested",
     "source_manifest": "tested",
@@ -37,6 +37,11 @@
       "regression_tests": "38 passed in archive-based workspace",
       "adapter_action_ids": "pending verification",
       "local_integration": "pending"
+    },
+    "state_action_association": {
+      "implementation": "implemented",
+      "regression_tests": "39 passed in reconstructed workspace",
+      "full_dataset_validation": "pending"
     }
   },
   "S3": "pending",
