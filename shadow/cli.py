@@ -15,6 +15,8 @@ def main(argv=None):
     r=sub.add_parser('review'); r.add_argument('--dataset',required=True); r.add_argument('--annotations'); r.add_argument('--out')
     h=sub.add_parser('integrate-review'); h.add_argument('--dataset',required=True); h.add_argument('--annotations',required=True); h.add_argument('--out',required=True)
     q=sub.add_parser('verify-duplicates'); q.add_argument('--dataset',required=True); q.add_argument('--sessions',required=True); q.add_argument('--out',required=True)
+    z=sub.add_parser('recover-dataset')
+    for name in ('dataset','annotations','duplicates','adapter','out'): z.add_argument('--'+name,required=True)
     for name in ('verify-dataset','baseline'):
         v=sub.add_parser(name); v.add_argument('--dataset',required=True)
     for name in ('train','evaluate','export'): sub.add_parser(name,help='Not implemented')
@@ -30,6 +32,12 @@ def main(argv=None):
             from .dataset import verify_dataset, baseline
             report=baseline(args.dataset) if args.command=='baseline' else {'dataset_id':verify_dataset(args.dataset)[0]['dataset_id'],'verified':True}
         except (ValueError,OSError,KeyError,TypeError) as e: print(str(e),file=sys.stderr); return 3
+        print(json.dumps(report)); return 0
+    if args.command=='recover-dataset':
+        try:
+            from .dataset import recover
+            report=recover(args.dataset,args.annotations,args.duplicates,args.adapter,args.out)
+        except (ValueError,OSError,KeyError,TypeError,SyntaxError) as e: print(str(e),file=sys.stderr); return 3
         print(json.dumps(report)); return 0
     if args.command=='verify-duplicates':
         try:

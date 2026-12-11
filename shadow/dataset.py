@@ -381,3 +381,73 @@ def reviewed_layer(directory, annotations, out):
                'test_evaluated':False,'intent_policy':'evidence only; no automatic target'}
     publish(out,[('reviewed_labels.jsonl',data),('manifest.json',canonical(summary)+'\n')])
     return summary
+
+
+def adapter_mapping(source):
+    """Read literal adapter declarations without importing or executing game code."""
+    import ast
+    path = Path(source)
+    tree = ast.parse(path.read_text())
+    maps = [n.value for n in ast.walk(tree) if isinstance(n, ast.Assign)
+            and any(isinstance(t, ast.Attribute) and t.attr == 'action_map' for t in n.targets)]
+    if len(maps) != 1:
+        raise ValueError('expected one literal adapter action_map')
+    mapping = ast.literal_eval(maps[0])
+    if not isinstance(mapping, dict) or set(mapping) != set(range(len(mapping))) or any(type(v) is not str for v in mapping.values()) or len(set(mapping.values())) != len(mapping):
+        raise ValueError('invalid adapter action map')
+    return mapping
+
+
+def recover(directory, annotations, duplicates, adapter, out):
+    """Publish a training-only recovery layer; never rewrite frozen evaluation labels."""
+    import tempfile
+    from .duplicates import groups
+    manifest, rows, labels = verify_dataset(directory)
+    inputs = [Path(directory), Path(annotations), Path(duplicates), Path(adapter)]
+    dest = Path(out).resolve()
+    if any(dest.is_relative_to(p.resolve()) for p in inputs):
+        raise ValueError('output inside input')
+    hashes = {str(i):digest(p) for i,p in enumerate(inputs) if i}
+    report = json.loads(inputs[2].read_text())
+    dr = report['rows']
+    ids = [r['sample_id'] for r in rows]
+    if report['dataset_id'] != manifest['dataset_id'] or report['frames'] != len(rows) or [r['sample_id'] for r in dr] != ids:
+        raise ValueError('duplicate report identity mismatch')
+    if any(not isinstance(r['dhash'],str) or len(r['dhash'])!=16 or any(c not in '0123456789abcdef' for c in r['dhash']) for r in dr):
+        raise ValueError('invalid dHash')
+    components = groups([(r['frame_sha256'],d['dhash']) for r,d in zip(rows,dr)])
+    assignments = partition(rows,manifest['seed'])
+    memberships = defaultdict(set)
+    for sid,g in zip(ids,components): memberships[g].add(assignments[sid])
+    candidates = []
+    for r,l,d,g in zip(rows,labels,dr,components):
+        parts = sorted(memberships[g]); candidate = l['exclusion']=='duplicate_quarantine' and len(parts)==1
+        if (d['group'],d['partitions'],d['cross_boundary'],d['recovery_candidate']) != (ids[g],parts,len(parts)>1,candidate):
+            raise ValueError('duplicate group mismatch')
+        candidates.append(candidate)
+    if (report['groups'],report['cross_boundary_groups'],report['recovery_candidates']) != (len(memberships),sum(len(p)>1 for p in memberships.values()),sum(candidates)):
+        raise ValueError('duplicate summary mismatch')
+    mapping = adapter_mapping(adapter)
+    reverse = {v:k for k,v in mapping.items()}
+    names = {'MOVE_N':'UP','MOVE_S':'DOWN','MOVE_W':'LEFT','MOVE_E':'RIGHT','PICKUP':'PICKUP','INVENTORY':'OPEN_INV'}
+    with tempfile.TemporaryDirectory() as tmp:
+        reviewed_layer(directory,annotations,Path(tmp)/'review')
+        reviewed = [json.loads(s) for s in (Path(tmp)/'review'/'reviewed_labels.jsonl').read_text().splitlines()]
+    clean = [dict(r,quality_flags=[f for f in r['quality_flags'] if f not in DUPLICATES]) for r in rows]
+    potential = label_rows(clean,labels,manifest['seed'])
+    result=[]; recovered=removed=0
+    for r,l,h,p,g,candidate in zip(rows,labels,reviewed,potential,components,candidates):
+        item=dict(h,duplicate_group=ids[g],recovered=False,adapter_candidate_id=None)
+        if l['split']=='train' and memberships[g]!={'train'}:
+            item.update(raw_target=None,duration_ms=None)
+            item['quarantine_reasons']=h['quarantine_reasons']+['cross_partition_duplicate']; removed+=bool(h['raw_target'])
+        if candidate and p['split']=='train' and p['raw_target'] and not h['quarantine_reasons']:
+            item.update(split='train',raw_target=p['raw_target'],duration_ms=p['duration_ms'],recovered=True); recovered+=1
+        if item['split']=='train' and item['raw_target']:
+            item['adapter_candidate_id']=reverse.get(names.get(r['canonical_action']))
+        result.append(item)
+    if any(digest(p)!=hashes[str(i)] for i,p in enumerate(inputs) if i):
+        raise ValueError('input changed during recovery')
+    data=jsonl(result)
+    summary={'schema':'shadow/recovery-layer/1','dataset_id':manifest['dataset_id'],'input_hashes':hashes,'adapter_map':mapping,'adapter_commit':None,'adapter_policy':'source literal verified; historical profile and runtime semantics unverified; candidates only', 'recovered':recovered,'removed_cross_partition_train':removed,'retained_raw_targets':dict(Counter(r['split'] for r in result if r['raw_target'])), 'adapter_candidates':sum(r['adapter_candidate_id'] is not None for r in result),'labels_sha256':hashlib.sha256(data.encode()).hexdigest(),'test_evaluated':False,'promotion_ready':False,'duplicate_evidence':'operator report; group recomputed, raw images not independently checked'}
+    publish(dest,[('recovered_labels.jsonl',data),('manifest.json',canonical(summary)+'\n')]); return summary

@@ -1,5 +1,5 @@
 {
-  "revision": 16,
+  "revision": 17,
   "S0": {
     "repository_cli": "tested",
     "source_manifest": "tested",
@@ -53,7 +53,7 @@
   "S3": {
     "status": "partial",
     "dataset": "exploratory",
-    "tests_passed": 48,
+    "tests_passed": 49,
     "train": 186,
     "validation": 20,
     "test": 30,
@@ -72,7 +72,9 @@
     "annotation_ingestion": "214 actual judgments verified; 31 screen disagreements; 77 intent evidence records",
     "dataset_resume": "hash-bound label-stage journal; simulated interruption recovered",
     "review_layer": "4896 rows; 181 quarantined; retained raw targets train 176 validation 20 test 30",
-    "duplicate_verifier": "implemented; full raw PNG run pending"
+    "duplicate_verifier": "operator full report 4896 frames; 151 groups; 14 cross-boundary; recomputed group consistency",
+    "recovery_layer": "38 recovered train targets; 107 cross-boundary train targets removed; 107 train targets remain; 27 adapter candidates",
+    "adapter_mapping": "13 literal IDs source verified; commit and historical profile unknown"
   },
   "S4": "pending",
   "S5": "pending",

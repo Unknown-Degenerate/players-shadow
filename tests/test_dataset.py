@@ -130,3 +130,15 @@ class DuplicateGroups(unittest.TestCase):
     def test_transitive_groups(self):
         from shadow.duplicates import groups
         self.assertEqual(groups([('a','0'),('b','7'),('c','3f'),('d','ffff'),('a','ffff0000')]), [0,0,0,3,0])
+
+class RecoveryTests(unittest.TestCase):
+    def test_adapter_literal(self):
+        import tempfile
+        from pathlib import Path
+        from shadow.dataset import adapter_mapping
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)/'adapter.py'
+            p.write_text('self.action_map = {0: "UP", 1: "DOWN"}')
+            self.assertEqual(adapter_mapping(p),{0:'UP',1:'DOWN'})
+            p.write_text('self.action_map = dict()')
+            with self.assertRaises(ValueError): adapter_mapping(p)
