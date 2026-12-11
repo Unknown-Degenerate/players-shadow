@@ -32,3 +32,6 @@ Existing align.py and CLI now support `shadow segment --audit AUDIT_DIR --extrac
 
 ## S2.4 association
 `shadow associate` produces a hash-bound sidecar of aligned rows with zero-based states.jsonl references. Missing states remain null; no transition eligibility or new training labels. Local acceptance pending.
+
+## S3 partial
+Full integration archive validated against recomputed segmentation, mapping and association. 39 baseline tests passed after restoring missing historical fixtures; 43 final tests passed. Exploratory split and contextual labels published from 4896 samples; 236 retained, 4660 excluded. Human review queue 214; validation-only baseline recorded. No S4 work. See latest HANDOFF.md for blockers.

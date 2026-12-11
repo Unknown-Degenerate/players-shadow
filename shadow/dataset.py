@@ -1,0 +1,154 @@
+"""S3: hash-bound exploratory dataset, without modifying recordings or S2 reports."""
+import hashlib
+import json
+import random
+from collections import Counter, defaultdict
+from pathlib import Path
+from .align import segment, map_action, associate_states
+from .ingest import digest
+from .publish import publish
+from .verify_report import verify
+
+DUPLICATES = {'exact_duplicate_frame', 'near_duplicate_frame',
+              'cross_session_exact_duplicate', 'cross_session_near_duplicate'}
+PARTS = ('train', 'validation', 'test')
+
+
+def canonical(obj):
+    return json.dumps(obj, sort_keys=True, ensure_ascii=False, allow_nan=False,
+                      separators=(',', ':'))
+
+
+def jsonl(rows):
+    return ''.join(canonical(row) + '\n' for row in rows)
+
+
+def load_inputs(audit, extraction):
+    a, e = Path(audit), Path(extraction)
+    paths = [a/'audit.json', a/'aligned.jsonl', e/'extraction.json',
+             e/'states.jsonl', e/'segments.json', e/'actions.json', e/'associated.json']
+    hashes = {p.name: digest(p) for p in paths}
+    check = verify(a)
+    if check['errors'] or not check['revision2_field_present']:
+        raise ValueError('audit consistency failure')
+    report = json.loads(paths[0].read_text())
+    if report['validation_failed']:
+        raise ValueError('audit validation failed')
+    rows = [json.loads(line) for line in paths[1].read_text().splitlines()]
+    meta = json.loads(paths[2].read_text())
+    states = [json.loads(line) for line in paths[3].read_text().splitlines()]
+    if (not meta.get('complete') or meta.get('pilot_only') or meta['errors'] or
+            meta['states_sha256'] != hashes['states.jsonl'] or
+            len(states) != meta['rows'] or len(states) != meta['discovered']):
+        raise ValueError('incomplete or inconsistent extraction')
+    segments = segment(rows, states)
+    by_id = {r['sample_id']: r for r in rows}
+    mappings = [dict(s, **{k:v for k,v in map_action(by_id[s['sample_id']], s['screen_type']).items() if k not in s}) for s in segments]
+    associated = associate_states(rows, states, mappings)
+    for path, expected, schema in zip(paths[4:], (segments, mappings, associated),
+                                      ('segments', 'actions', 'associated')):
+        side = json.loads(path.read_text())
+        if (side['schema'] != f'shadow/{schema}/1' or side['rows'] != expected or
+                side['aligned_sha256'] != hashes['aligned.jsonl'] or
+                side['states_sha256'] != hashes['states.jsonl']):
+            raise ValueError(f'inconsistent {schema} report')
+    if any(digest(p) != hashes[p.name] for p in paths):
+        raise ValueError('input changed during validation')
+    return associated, segments, report, meta, hashes
+
+
+def partition(rows, seed=42, embargo=32):
+    """Quarantine later duplicate occurrences: audit flags, not independent dHash proof."""
+    if embargo < 32:
+        raise ValueError('embargo must be at least 32 actions')
+    groups = defaultdict(list)
+    for r in rows:
+        groups[r['session_id']].append(r)
+    assignments = {}
+    if len(groups) == 1:
+        ordered = sorted(rows, key=lambda r:r['action_id'])
+        n = len(ordered); a, b = int(n*.70), int(n*.85)
+        for i,r in enumerate(ordered):
+            part = 'train' if i < a else 'validation' if i < b else 'test'
+            if a <= i < a+embargo or b <= i < b+embargo:
+                part = 'embargo'
+            assignments[r['sample_id']] = part
+    else:
+        keys = sorted(groups); random.Random(seed).shuffle(keys)
+        n = len(keys); a = max(1,int(n*.70)); b = max(a+1,int(n*.85))
+        if n >= 3: a = min(a,n-2); b = min(max(a+1,b),n-1)
+        for i,key in enumerate(keys):
+            for r in groups[key]:
+                assignments[r['sample_id']] = 'train' if i<a else 'validation' if i<b else 'test'
+    return assignments
+
+
+def label_rows(rows, segments, seed=42):
+    assignments = partition(rows, seed)
+    segment_ids = {s['sample_id']:s['segment_id'] for s in segments}
+    # A segment spanning a chronological boundary is excluded in its entirety.
+    memberships = defaultdict(set)
+    for sid, part in assignments.items():
+        seg = segment_ids[sid]
+        if seg is not None: memberships[seg].add(part)
+    result = []
+    for r in rows:
+        sid = r['sample_id']; part = assignments[sid]; seg = segment_ids[sid]
+        reason = None
+        if part == 'embargo': reason = 'embargo'
+        elif seg is not None and len(memberships[seg]) > 1: reason = 'boundary_segment'
+        elif DUPLICATES.intersection(r['quality_flags']): reason = 'duplicate_quarantine'
+        elif not r['eligible_action'] or r['focus_at_release'] is not True: reason = 'ambiguous_recording'
+        elif not r['state_ref'] or r['screen_type'] in (None,'UNKNOWN'): reason = 'unknown_state'
+        raw = [r['screen_type'],r['raw_key']] if reason is None and r['raw_key'] else None
+        movement = bool(r['canonical_action'] and r['canonical_action'].startswith('MOVE_'))
+        result.append({'sample_id':sid, 'split':part if reason is None else 'excluded',
+                       'exclusion':reason, 'segment_id':seg, 'raw_target':raw,
+                       'canonical_candidate':r['canonical_action'], 'adapter_target':None,
+                       'duration_ms':r['duration_ms'] if raw and movement and r['eligible_duration'] else None,
+                       'intent':'UNKNOWN', 'intent_source':None, 'confidence':None,
+                       'evidence_ids':[sid], 'alternatives':[], 'annotation_source':'recorded_key_and_parser_candidate'})
+    return result
+
+
+def review_sample(rows, seed=42):
+    strata = defaultdict(list)
+    for r in rows:
+        strata[(r['screen_type'],r['raw_key'],r['eligible_action'], 'weak_frame_timing' in r['quality_flags'])].append(r)
+    rng = random.Random(seed)
+    groups = [sorted(v,key=lambda r:r['sample_id']) for _,v in sorted(strata.items(),key=lambda x:str(x[0]))]
+    for g in groups: rng.shuffle(g)
+    chosen = []
+    while groups and len(chosen) < max(200,len(strata)):
+        for g in groups:
+            if g: chosen.append(g.pop())
+        groups = [g for g in groups if g]
+    return [{'sample_id':r['sample_id'],'session_id':r['session_id'],'frame':r['frame'],
+             'frame_sha256':r['frame_sha256'],'reviewer':None,'labels':None} for r in chosen]
+
+
+def build(audit, extraction, out, seed=42):
+    rows, segments, audit_meta, meta, hashes = load_inputs(audit, extraction)
+    labels = label_rows(rows, segments, seed)
+    counts = Counter(r['split'] for r in labels)
+    support = {p:dict(Counter(canonical(r['raw_target']) for r in labels if r['split']==p and r['raw_target'])) for p in PARTS}
+    vocabulary = sorted(support['train'])
+    files = {'samples.jsonl':jsonl(rows), 'labels.jsonl':jsonl(labels),
+             'review_queue.jsonl':jsonl(review_sample(rows,seed))}
+    split_ids = {p:[r['sample_id'] for r in labels if r['split']==p] for p in (*PARTS,'excluded')}
+    manifest = {'schema':'shadow/dataset/1','seed':seed,'label_revision':1,
+                'input_hashes':hashes,'raw_manifests':{s['session_id']:s['manifest'] for s in audit_meta['sessions']},
+                'parser_sha256':meta['parser_sha256'],'parser_commit':None,'settings_evidence':None,
+                'glyph_sha256':meta['adapter_glyph_seed_sha256'],'split_ids':split_ids,
+                'counts':dict(counts),'class_support':support,'train_vocabulary':vocabulary,
+                'missing_train_classes':{p:sorted(set(support[p])-set(vocabulary)) for p in PARTS},
+                'sessions':len({r['session_id'] for r in rows}), 'embargo_actions':32,
+                'duplicate_policy':'exclude all later audit-flagged duplicates; raw dHash not independently verified',
+                'exploratory':True,'promotion_ready':False,'human_review_verified':False,
+                'timing_quality':dict(Counter(f for r in rows for f in r['quality_flags'])),
+                'output_hashes':{k:hashlib.sha256(v.encode()).hexdigest() for k,v in files.items()}}
+    manifest['dataset_id']=hashlib.sha256(canonical(manifest).encode()).hexdigest()
+    files['manifest.json']=canonical(manifest)+'\n'
+    publish(out,files.items())
+    return {'dataset_id':manifest['dataset_id'],'counts':dict(counts),'exploratory':True,
+            'promotion_ready':False}

@@ -1,5 +1,5 @@
 {
-  "revision": 11,
+  "revision": 12,
   "S0": {
     "repository_cli": "tested",
     "source_manifest": "tested",
@@ -27,7 +27,7 @@
     "pilot_frames": 30,
     "reviewed_accuracy": null,
     "segmentation": "implemented; regression and limited report join tested; local full extraction pending",
-    "full_extraction": "pending",
+    "full_extraction": "operator report and supplied sidecars verified; 4896 rows",
     "bundle_glyph_comparison": "91 matches, zero conflicts, 10 additional masks quarantined pending labelled evidence",
     "optional_knowledge": "tested on 3 real frames",
     "canonical_export": "operator successfully exported; upstream source not supplied",
@@ -50,10 +50,28 @@
       "certified": false
     }
   },
-  "S3": "pending",
+  "S3": {
+    "status": "partial",
+    "dataset": "exploratory",
+    "tests_passed": 43,
+    "train": 186,
+    "validation": 20,
+    "test": 30,
+    "excluded": 4660,
+    "review_queue": 214,
+    "promotion_ready": false,
+    "remaining": [
+      "review ingestion and agreement",
+      "independent duplicate verification",
+      "reusable baselines",
+      "manifest verification and resume",
+      "additional sessions",
+      "adapter mapping evidence"
+    ]
+  },
   "S4": "pending",
   "S5": "pending",
   "S6": "pending",
   "S7": "pending",
-  "acceptance": "S2 partial; S0/S1 external limitations retained; S3 not started"
+  "acceptance": "S3 partial; S4 not started; no promotion"
 }
