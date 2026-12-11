@@ -1,0 +1,25 @@
+# Milestone tracker
+- S0: skeleton, CLI, source hashes, archive CRC and input inventory implemented; original recorder, manifest and pinned adapter absent.
+- S1: ingestion, alignment, frame checks and audit implemented; pilot run and synthetic tests recorded in reports/. Remaining hardening and limitations in HANDOFF.md.
+- S2: pending, canonical offline parser bridge.
+- S3–S7: pending, deliberately not implemented.
+
+## Revision 2
+Verified 91 source hashes; added repeat heuristic, cross-session duplicate flags, normalized schema and validation exit. 16 tests passed; pilot exit 3 due to missing frames. Full audit evidence and knowledge export pending.
+
+Revision 3: independently checked operator legacy full report; added report verifier and two regression tests (18 passed). Updated raw audit still required locally.
+
+Revision 4: strict raw event validation, indexed Hamming search, atomic report directory publication, source re-verification and knowledge inventory. 21 tests passed; actual pilot rerun (110 eligible, exit 3); operator v3 report verified (4824 eligible). Full raw v4 execution and canonical bundle verification remain external blockers. S2 untouched.
+
+## S02 pilot
+- Legacy compatibility reader and seed conflict checks implemented; complete bundle unavailable.
+- Offline canonical state bridge and actual 30-frame extraction executed; 27 gameplay, 1 unknown, 1 inventory, 1 modal; 26 tests passed.
+- S2 partial: reviewed accuracy, complete bundle verification, full extraction and segmentation pending. S3 untouched. S0/S1 external evidence limitations retained.
+
+## Revision 0.2.1 — optional knowledge
+The operator confirmed no canonical bundle has ever existed. Omit `--knowledge` for adapter-only extraction. Manifest records knowledge_available=false, knowledge=null and knowledge_enrichment_enabled=false. Explicit supplied knowledge is inspected only; invalid explicit paths still fail. Real 3-frame pilot: 2 GAMEPLAY, 1 UNKNOWN, zero extraction errors. 30 unit tests passed. See reports/pilot_no_knowledge and reports/tests_optional_knowledge.txt.
+
+Optional canonical export: `python -m shadow.export_knowledge --source-repo /path/to/trusted/original/repo --out /path/to/new/bundle`. Requires original tools/export_knowledge.py and tools/import_knowledge.py and their authoritative inputs; invokes upstream export and verification before publishing. Legacy JSON alone is insufficient; no speculative migration. Actual upstream tools absent, so real export not tested. S2 remains partial; no S3 work.
+
+### 0.2.2 canonical verification update
+Operator supplied canonical export; exact payload bytes preserved in evidence/canonical (uploaded knowledge(3).json restored to manifest filename). `python -m shadow.provenance evidence/canonical` verifies four-file layout, payload SHA256 and sizes, aggregate SHA256 (sorted compact UTF-8 JSON object with knowledge and glyphs keys), and counts. The aggregate encoding was inferred from the matching export; upstream verifier source remains unavailable. Optional evidence-image layouts are not supported by this verifier. Scrub declaration and semantic facts are not independently verified. Actual seed comparison: 91 matches, zero conflicts, zero missing, 10 new masks retained in report but not enabled without labelled evidence. Three real frames extracted with canonical bundle, zero errors; no historical game content hash inferred. Knowledge-free mode remains supported. See reports/canonical_verification.json, reports/pilot_canonical and reports/tests_canonical.txt. S2 partial; no S3 work. Historical provenance and full audit/extraction remain outstanding. Earlier handoff statements about missing bundle are superseded by this update.

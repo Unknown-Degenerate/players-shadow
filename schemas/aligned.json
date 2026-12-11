@@ -1,0 +1,173 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "state_ref": {
+      "type": "null"
+    },
+    "screen_type": {
+      "type": "null"
+    },
+    "canonical_action": {
+      "type": "null"
+    },
+    "adapter_action_id": {
+      "type": "null"
+    },
+    "action_context": {
+      "type": "null"
+    },
+    "intent": {
+      "type": "null"
+    },
+    "intent_source": {
+      "type": "null"
+    },
+    "successor_id": {
+      "type": "null"
+    },
+    "reward": {
+      "type": "null"
+    },
+    "terminated": {
+      "type": "null"
+    },
+    "content_hash": {
+      "type": "null"
+    },
+    "frame_ns": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "press_ns": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "release_ns": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "repeat_events": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "age_ms": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "duration_ms": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "frame": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "raw_key": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "frame_sha256": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "eligible_action": {
+      "type": "boolean"
+    },
+    "eligible_duration": {
+      "type": "boolean"
+    },
+    "eligible_transition": {
+      "type": "boolean"
+    },
+    "schema_version": {
+      "const": "shadow/2"
+    },
+    "sample_id": {
+      "type": "string"
+    },
+    "session_id": {
+      "type": "string"
+    },
+    "action_id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "held_keys": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string"
+      }
+    },
+    "focus_at_release": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "quality_flags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "action_context",
+    "action_id",
+    "adapter_action_id",
+    "age_ms",
+    "canonical_action",
+    "content_hash",
+    "duration_ms",
+    "eligible_action",
+    "eligible_duration",
+    "eligible_transition",
+    "focus_at_release",
+    "frame",
+    "frame_ns",
+    "frame_sha256",
+    "held_keys",
+    "intent",
+    "intent_source",
+    "press_ns",
+    "quality_flags",
+    "raw_key",
+    "release_ns",
+    "repeat_events",
+    "reward",
+    "sample_id",
+    "schema_version",
+    "screen_type",
+    "session_id",
+    "state_ref",
+    "successor_id",
+    "terminated"
+  ],
+  "additionalProperties": false
+}

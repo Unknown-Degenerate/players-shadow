@@ -1,0 +1,25 @@
+import argparse
+import json
+import sys
+
+
+def main(argv=None):
+    p=argparse.ArgumentParser(prog='python -m shadow'); sub=p.add_subparsers(dest='command',required=True)
+    a=sub.add_parser('audit'); a.add_argument('--sessions',required=True); a.add_argument('--out',required=True)
+    e=sub.add_parser('extract'); e.add_argument('--sessions',required=True); e.add_argument('--knowledge'); e.add_argument('--adapter',required=True); e.add_argument('--out',required=True); e.add_argument('--limit',type=int,default=30)
+    for name in ('review','split','train','evaluate','export'): sub.add_parser(name,help='Not implemented')
+    args=p.parse_args(argv)
+    if args.command=='extract':
+        try:
+            from .extract import run
+            report=run(args.sessions,args.knowledge,args.adapter,args.out,args.limit)
+        except ImportError as e: print(str(e),file=sys.stderr); return 4
+        except (ValueError,OSError) as e: print(str(e),file=sys.stderr); return 2
+        print(json.dumps(report)); return 3 if report['errors'] else 0
+    if args.command!='audit': print('Not implemented',file=sys.stderr); return 4
+    try:
+        from .audit import run
+        report=run(args.sessions,args.out)
+    except ImportError as e: print(str(e),file=sys.stderr); return 4
+    except (ValueError,OSError) as e: print(str(e),file=sys.stderr); return 2
+    print(json.dumps({'event':'audit_complete','rows':report['rows']})); return 3 if report['validation_failed'] else 0
