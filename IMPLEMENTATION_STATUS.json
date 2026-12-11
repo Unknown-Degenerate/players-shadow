@@ -74,11 +74,12 @@
     "review_layer": "4896 rows; 181 quarantined; retained raw targets train 176 validation 20 test 30",
     "duplicate_verifier": "operator full report 4896 frames; 151 groups; 14 cross-boundary; recomputed group consistency",
     "recovery_layer": "38 recovered train targets; 107 cross-boundary train targets removed; 107 train targets remain; 27 adapter candidates",
-    "adapter_mapping": "13 literal IDs source verified; commit and historical profile unknown"
+    "adapter_mapping": "13 literal IDs source verified; commit and historical profile unknown",
+    "acceptance_gate": "implemented; actual gate exit 3; validation/test overlap 1; runtime unverified"
   },
   "S4": "pending",
   "S5": "pending",
   "S6": "pending",
   "S7": "pending",
-  "acceptance": "S3 partial; S4 not started; no promotion"
+  "acceptance": "S3 blocked; S4 not started"
 }

@@ -142,3 +142,22 @@ class RecoveryTests(unittest.TestCase):
             self.assertEqual(adapter_mapping(p),{0:'UP',1:'DOWN'})
             p.write_text('self.action_map = dict()')
             with self.assertRaises(ValueError): adapter_mapping(p)
+
+class AcceptanceTests(unittest.TestCase):
+    def test_actual_gate_and_tamper(self):
+        import tempfile, shutil, json
+        from pathlib import Path
+        from shadow.dataset import acceptance
+        root=Path(__file__).resolve().parents[4]
+        r=root/'reports'; a=root/'evidence'/'adapter-s03-v7'
+        if not (r/'shadow-recovered-s03').exists() or not a.exists():
+            self.skipTest('cumulative integration fixtures unavailable')
+        args=(r/'shadow-dataset-s03',r/'shadow-recovered-s03',r/'shadow-reviewed-s03',a/'monster_lily_env.py',a/'features.py')
+        result=acceptance(*args)
+        self.assertEqual(result['static_map_shape'],[16,12,27])
+        self.assertEqual(result['overlap_groups']['validation_test'],1)
+        self.assertFalse(result['promotion_ready'])
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)/'recovery'; shutil.copytree(args[1],p)
+            with (p/'recovered_labels.jsonl').open('a') as f: f.write('\n')
+            with self.assertRaises(ValueError): acceptance(args[0],p,*args[2:])

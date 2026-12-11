@@ -451,3 +451,57 @@ def recover(directory, annotations, duplicates, adapter, out):
     data=jsonl(result)
     summary={'schema':'shadow/recovery-layer/1','dataset_id':manifest['dataset_id'],'input_hashes':hashes,'adapter_map':mapping,'adapter_commit':None,'adapter_policy':'source literal verified; historical profile and runtime semantics unverified; candidates only', 'recovered':recovered,'removed_cross_partition_train':removed,'retained_raw_targets':dict(Counter(r['split'] for r in result if r['raw_target'])), 'adapter_candidates':sum(r['adapter_candidate_id'] is not None for r in result),'labels_sha256':hashlib.sha256(data.encode()).hexdigest(),'test_evaluated':False,'promotion_ready':False,'duplicate_evidence':'operator report; group recomputed, raw images not independently checked'}
     publish(dest,[('recovered_labels.jsonl',data),('manifest.json',canonical(summary)+'\n')]); return summary
+
+
+def acceptance(directory, recovery, review, adapter, features):
+    """Read-only S3 gate; never evaluate model predictions on the frozen test set."""
+    import ast
+    manifest, rows, labels = verify_dataset(directory)
+    recovery, review = Path(recovery), Path(review)
+    rm = json.loads((recovery/'manifest.json').read_text())
+    hm = json.loads((review/'manifest.json').read_text())
+    for m, p in ((rm,recovery/'recovered_labels.jsonl'),(hm,review/'reviewed_labels.jsonl')):
+        if m['dataset_id'] != manifest['dataset_id'] or digest(p) != m['labels_sha256']:
+            raise ValueError('layer identity or hash mismatch')
+    rr = [json.loads(x) for x in (recovery/'recovered_labels.jsonl').read_text().splitlines()]
+    hr = [json.loads(x) for x in (review/'reviewed_labels.jsonl').read_text().splitlines()]
+    ids = [r['sample_id'] for r in rows]
+    if any([r['sample_id'] for r in layer] != ids for layer in (rr,hr)):
+        raise ValueError('layer sample identity mismatch')
+    mapping = adapter_mapping(adapter)
+    if digest(Path(adapter)) != rm['input_hashes']['3'] or {str(k):v for k,v in mapping.items()} != rm['adapter_map']:
+        raise ValueError('adapter source mismatch')
+    constants = {}
+    for node in ast.parse(Path(features).read_text()).body:
+        if isinstance(node,ast.Assign):
+            for target in node.targets:
+                if isinstance(target,ast.Name) and target.id == 'PLANES':
+                    constants['PLANES'] = ast.literal_eval(node.value)
+            if [getattr(t,'id',None) for t in node.targets] == [None] and isinstance(node.targets[0],ast.Tuple):
+                names = [getattr(t,'id',None) for t in node.targets[0].elts]
+                if names == ['MAP_H','MAP_W']:
+                    constants.update(zip(names,ast.literal_eval(node.value)))
+    planes = constants['PLANES']
+    shape = [len(planes),constants['MAP_H'],constants['MAP_W']]
+    support = {p:Counter() for p in PARTS}; groups_by = {p:set() for p in PARTS}
+    masks = {p:Counter() for p in PARTS}; timing = {p:Counter() for p in PARTS}
+    for row, item, human in zip(rows,rr,hr):
+        p = item['split']
+        if human['split'] in ('validation','test') and any(item[k]!=human[k] for k in ('split','raw_target','duration_ms','adapter_target','intent_target')):
+            raise ValueError('frozen evaluation target changed')
+        if p not in PARTS or item['raw_target'] is None: continue
+        if item['quarantine_reasons']: raise ValueError('quarantined target retained')
+        support[p][canonical(item['raw_target'])]+=1
+        groups_by[p].add(item['duplicate_group'])
+        masks[p]['raw']+=1
+        for k in ('duration_ms','adapter_target','intent_target','adapter_candidate_id'):
+            masks[p][k]+=item[k] is not None
+        timing[p]['weak' if 'weak_frame_timing' in row['quality_flags'] else 'preferred']+=1
+    overlaps = {a+'_'+b:len(groups_by[a]&groups_by[b]) for i,a in enumerate(PARTS) for b in PARTS[i+1:]}
+    screen = hm['review']['fields']['screen_type']; n=screen['parser_compared']; accuracy=(n-screen['parser_errors'])/n if n else None
+    sessions=len({r['session_id'] for r in rows})
+    blockers=['runtime feature/action compatibility unverified','historical control profile unverified','reviewed action mapping accuracy unavailable']
+    if sessions<3: blockers.append('insufficient independent sessions')
+    if any(overlaps.values()): blockers.append('cross-partition duplicate groups')
+    if accuracy is None or accuracy<.95: blockers.append('screen accuracy below proposed gate or unavailable')
+    return {'dataset_id':manifest['dataset_id'],'adapter_map':mapping,'static_map_shape':shape,'feature_source_sha256':digest(Path(features)), 'runtime_shape_verified':False,'scalar_shape':None,'sessions':sessions,'screen_accuracy':accuracy,'support':support,'target_masks':masks,'timing':timing,'independent_groups':{p:len(g) for p,g in groups_by.items()},'overlap_groups':overlaps,'blockers':blockers,'promotion_ready':False,'test_evaluated':False}

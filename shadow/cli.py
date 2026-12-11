@@ -17,6 +17,8 @@ def main(argv=None):
     q=sub.add_parser('verify-duplicates'); q.add_argument('--dataset',required=True); q.add_argument('--sessions',required=True); q.add_argument('--out',required=True)
     z=sub.add_parser('recover-dataset')
     for name in ('dataset','annotations','duplicates','adapter','out'): z.add_argument('--'+name,required=True)
+    gate=sub.add_parser('accept-dataset')
+    for name in ('dataset','recovery','review','adapter','features'): gate.add_argument('--'+name,required=True)
     for name in ('verify-dataset','baseline'):
         v=sub.add_parser(name); v.add_argument('--dataset',required=True)
     for name in ('train','evaluate','export'): sub.add_parser(name,help='Not implemented')
@@ -33,6 +35,12 @@ def main(argv=None):
             report=baseline(args.dataset) if args.command=='baseline' else {'dataset_id':verify_dataset(args.dataset)[0]['dataset_id'],'verified':True}
         except (ValueError,OSError,KeyError,TypeError) as e: print(str(e),file=sys.stderr); return 3
         print(json.dumps(report)); return 0
+    if args.command=='accept-dataset':
+        try:
+            from .dataset import acceptance
+            report=acceptance(args.dataset,args.recovery,args.review,args.adapter,args.features)
+        except (ValueError,OSError,KeyError,TypeError,SyntaxError) as e: print(str(e),file=sys.stderr); return 3
+        print(json.dumps(report)); return 0 if report['promotion_ready'] else 3
     if args.command=='recover-dataset':
         try:
             from .dataset import recover
