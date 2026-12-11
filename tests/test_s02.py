@@ -18,3 +18,18 @@ class S02(unittest.TestCase):
         self.assertEqual(s['player']['x'],13); self.assertEqual(s['grid']['cells'][0]['ch'],'_'); self.assertEqual(s['grid']['cells'][1]['flags'],['alerted']); self.assertIsNone(s['vitals']['hp']); self.assertEqual(len(s['grid']['cells']),324)
     def test_hash_excludes_id(self):
         self.assertEqual(bridge({},1)['screen_hash'],bridge({},2)['screen_hash']); self.assertNotEqual(bridge({},1)['screen_hash'],bridge({'modal_text':'x'},1)['screen_hash'])
+
+class Segmentation(unittest.TestCase):
+    def test_boundaries(self):
+        from shadow.align import segment
+        rows=[]; states=[]
+        for i, screen in enumerate(['GAMEPLAY','GAMEPLAY','INVENTORY','GAMEPLAY','GAMEPLAY','GAMEPLAY','GAMEPLAY',None],1):
+            t=i*1_000_000_000 + (6_000_000_000 if i>=7 else 0)
+            rows.append(dict(sample_id=f's:{i}',session_id='s',action_id=i,frame=str(i),frame_sha256=str(i),press_ns=t,focus_at_release=i!=5,quality_flags=[],eligible_action=True,eligible_duration=True))
+            if screen: states.append({'evidence':dict(session_id='s',frame=str(i),frame_sha256=str(i),screen_type=screen)})
+        result=segment(rows,states)
+        self.assertEqual([r['segment_id'] for r in result],['s:1','s:1',None,'s:4',None,'s:6','s:7',None])
+        self.assertEqual(result[-1]['boundary_reason'],'missing_state')
+        self.assertNotIn('segment_id',rows[0])
+        with self.assertRaises(ValueError): segment(rows,states+states[:1])
+        with self.assertRaises(ValueError): segment(rows+rows[:1],states)

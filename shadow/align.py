@@ -52,3 +52,86 @@ def eligibility(row):
     allowed={'legacy_timing_unverified','weak_frame_timing','missing_release','exact_duplicate_frame','near_duplicate_frame','gap_before','cross_session_exact_duplicate','cross_session_near_duplicate'}
     row['eligible_action']=not (set(row['quality_flags'])-allowed)
     row['eligible_duration']=row['eligible_action'] and row['duration_ms'] is not None and 'missing_release' not in row['quality_flags']
+
+
+def segment(rows, states):
+    """Conservative segmentation sidecar; never modify audited rows or labels."""
+    index = {}
+    for item in states:
+        e = item['evidence']
+        key = (e['session_id'], e['frame'], e['frame_sha256'])
+        if key in index:
+            raise ValueError('duplicate extracted frame identity')
+        index[key] = e['screen_type']
+    result = []
+    seen = set()
+    previous = None
+    active = None
+    for row in sorted(rows, key=lambda r: (r['session_id'], r['action_id'])):
+        sid = row['sample_id']
+        if sid in seen:
+            raise ValueError('duplicate sample identity')
+        seen.add(sid)
+        key = (row['session_id'], row['frame'], row['frame_sha256'])
+        screen = index.get(key) if row['frame_sha256'] else None
+        t = row['press_ns']
+        flags = set(row['quality_flags'])
+        reason = None
+        if screen != 'GAMEPLAY':
+            reason = 'missing_state' if screen is None else 'non_gameplay'
+        elif row['focus_at_release'] is not True:
+            reason = 'focus_unverified'
+        elif not integer(t) or not row['eligible_action'] or not row['eligible_duration']:
+            reason = 'ambiguous_action'
+        if reason:
+            active = None
+        else:
+            if previous is None or previous['session_id'] != row['session_id']:
+                active = None
+                reason = 'session_start'
+            elif (not integer(previous['press_ns']) or t <= previous['press_ns']
+                  or t - previous['press_ns'] > 5_000_000_000
+                  or row['action_id'] != previous['action_id'] + 1
+                  or 'gap_before' in flags):
+                active = None
+                reason = 'recording_discontinuity'
+            if active is None:
+                active = sid
+                reason = reason or 'after_interruption'
+        result.append({'sample_id': sid, 'segment_id': active,
+                       'screen_type': screen, 'boundary_reason': reason})
+        previous = row
+    return result
+
+
+def segment_reports(audit, extraction, out):
+    """Write a new sidecar in an existing report directory, without overwrites."""
+    import json
+    import os
+    import tempfile
+    from pathlib import Path
+    from .ingest import digest
+    a = Path(audit) / 'aligned.jsonl'
+    e = Path(extraction) / 'states.jsonl'
+    dest = Path(out)
+    if dest.exists() or dest.is_symlink():
+        raise ValueError('segmentation output already exists')
+    hashes = [digest(a), digest(e)]
+    rows = [json.loads(line) for line in a.read_text().splitlines()]
+    states = [json.loads(line) for line in e.read_text().splitlines()]
+    result = segment(rows, states)
+    if hashes != [digest(a), digest(e)]:
+        raise ValueError('input changed during segmentation')
+    report = {'schema': 'shadow/segments/1', 'aligned_sha256': hashes[0],
+              'states_sha256': hashes[1], 'rows': result,
+              'segment_count': len({r['segment_id'] for r in result if r['segment_id'] is not None}),
+              'missing_states': sum(r['screen_type'] is None for r in result)}
+    fd, name = tempfile.mkstemp(dir=dest.parent, prefix='.segments-')
+    try:
+        with os.fdopen(fd, 'w') as f:
+            json.dump(report, f, indent=2, allow_nan=False)
+            f.flush(); os.fsync(f.fileno())
+        os.link(name, dest)
+    finally:
+        os.unlink(name)
+    return {k: v for k, v in report.items() if k != 'rows'}

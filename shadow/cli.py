@@ -7,8 +7,15 @@ def main(argv=None):
     p=argparse.ArgumentParser(prog='python -m shadow'); sub=p.add_subparsers(dest='command',required=True)
     a=sub.add_parser('audit'); a.add_argument('--sessions',required=True); a.add_argument('--out',required=True)
     e=sub.add_parser('extract'); e.add_argument('--sessions',required=True); e.add_argument('--knowledge'); e.add_argument('--adapter',required=True); e.add_argument('--out',required=True); e.add_argument('--limit',type=int,default=30)
+    g=sub.add_parser('segment'); g.add_argument('--audit',required=True); g.add_argument('--extraction',required=True); g.add_argument('--out',required=True)
     for name in ('review','split','train','evaluate','export'): sub.add_parser(name,help='Not implemented')
     args=p.parse_args(argv)
+    if args.command=='segment':
+        try:
+            from .align import segment_reports
+            report=segment_reports(args.audit,args.extraction,args.out)
+        except (ValueError,OSError,KeyError,TypeError) as e: print(str(e),file=sys.stderr); return 2
+        print(json.dumps(report)); return 0
     if args.command=='extract':
         try:
             from .extract import run
