@@ -129,7 +129,31 @@ def review_sample(rows, seed=42):
 
 def build(audit, extraction, out, seed=42, resume=False):
     rows, segments, audit_meta, meta, hashes = load_inputs(audit, extraction)
-    labels = label_rows(rows, segments, seed)
+    if any(Path(out).resolve().is_relative_to(Path(p).resolve()) for p in (audit, extraction)):
+        raise ValueError('output inside input')
+    # Cache only deterministic labels, bound to validated inputs and source code.
+    journal = Path(str(out)+'.journal.json')
+    if journal.is_symlink():
+        raise ValueError('unsafe stage journal')
+    key = hashlib.sha256(canonical({'inputs':hashes,'seed':seed,
+        'implementation':digest(Path(__file__))}).encode()).hexdigest()
+    if resume and journal.exists() and not Path(out).exists():
+        saved = json.loads(journal.read_text())
+        if saved['key'] != key or saved['sha256'] != hashlib.sha256(canonical(saved['labels']).encode()).hexdigest():
+            raise ValueError('stage journal mismatch')
+        labels = saved['labels']
+        if [r['sample_id'] for r in labels] != [r['sample_id'] for r in rows]:
+            raise ValueError('stage journal sample mismatch')
+    else:
+        labels = label_rows(rows, segments, seed)
+        if resume and not Path(out).exists():
+            import os, tempfile
+            journal.parent.mkdir(parents=True, exist_ok=True)
+            with tempfile.NamedTemporaryFile(mode='w',dir=journal.parent,delete=False) as f:
+                tmp = Path(f.name)
+                f.write(canonical({'key':key,'labels':labels,'sha256':hashlib.sha256(canonical(labels).encode()).hexdigest()}))
+                f.flush(); os.fsync(f.fileno())
+            os.replace(tmp,journal)
     counts = Counter(r['split'] for r in labels)
     support = {p:dict(Counter(canonical(r['raw_target']) for r in labels if r['split']==p and r['raw_target'])) for p in PARTS}
     vocabulary = sorted(support['train'])

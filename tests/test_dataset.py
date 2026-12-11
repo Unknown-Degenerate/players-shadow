@@ -125,3 +125,8 @@ class Dataset(unittest.TestCase):
             result=[json.loads(x) for x in (p/'out'/'reviewed_labels.jsonl').read_text().splitlines()]
             self.assertTrue(all(x['raw_target'] is None and x['duration_ms'] is None and x['split']=='train' for x in result))
             self.assertEqual(labels[0]['raw_target'],['GAMEPLAY','h'])
+
+class DuplicateGroups(unittest.TestCase):
+    def test_transitive_groups(self):
+        from shadow.duplicates import groups
+        self.assertEqual(groups([('a','0'),('b','7'),('c','3f'),('d','ffff'),('a','ffff0000')]), [0,0,0,3,0])
