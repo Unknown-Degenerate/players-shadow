@@ -1,0 +1,42 @@
+{
+  "revision": 7,
+  "S0": {
+    "repository_cli": "tested",
+    "source_manifest": "tested",
+    "recorder_inspection": "implemented",
+    "knowledge_inventory": "implemented",
+    "canonical_bundle_verification": "payload hashes, aggregate and counts verified; scrub declaration not independently checked",
+    "historical_build_and_recording_manifest": "blocked",
+    "git_object_verification": "blocked",
+    "legacy_compatibility": "tested"
+  },
+  "S1": {
+    "raw_schema": "tested",
+    "alignment": "tested",
+    "frame_validation": "tested",
+    "duplicate_index": "tested",
+    "transactional_publication": "tested",
+    "pilot_audit": "tested",
+    "full_operator_v3_report": "tested",
+    "full_raw_v4_audit": "blocked",
+    "screen_dependent_segmentation": "pending"
+  },
+  "S2": {
+    "offline_parser": "pilot tested",
+    "canonical_bridge": "pilot tested",
+    "pilot_frames": 30,
+    "reviewed_accuracy": null,
+    "segmentation": "pending",
+    "full_extraction": "pending",
+    "bundle_glyph_comparison": "91 matches, zero conflicts, 10 additional masks quarantined pending labelled evidence",
+    "optional_knowledge": "tested on 3 real frames",
+    "canonical_export": "operator successfully exported; upstream source not supplied",
+    "canonical_pilot": "3 frames, zero errors, enrichment disabled"
+  },
+  "S3": "pending",
+  "S4": "pending",
+  "S5": "pending",
+  "S6": "pending",
+  "S7": "pending",
+  "acceptance": "S2 partial; S0/S1 external limitations retained; S3 not started"
+}
