@@ -1,5 +1,5 @@
 {
-  "revision": 10,
+  "revision": 11,
   "S0": {
     "repository_cli": "tested",
     "source_manifest": "tested",
@@ -42,6 +42,12 @@
       "implementation": "implemented",
       "regression_tests": "39 passed in reconstructed workspace",
       "full_dataset_validation": "pending"
+    },
+    "perception_review": {
+      "implementation": "accuracy measurement implemented",
+      "regression_tests": "40 passed in reconstructed workspace",
+      "human_annotations": "pending",
+      "certified": false
     }
   },
   "S3": "pending",
