@@ -46,3 +46,25 @@ class Dataset(unittest.TestCase):
         self.assertEqual(q,review_sample(r))
         self.assertIn('s:399',{x['sample_id'] for x in q})
         self.assertTrue(all(x['labels'] is None for x in q))
+
+    def test_frozen_dataset(self):
+        import tempfile, json, hashlib
+        from pathlib import Path
+        from collections import Counter
+        from shadow.dataset import canonical, jsonl, verify_dataset, baseline, PARTS
+        r=rows()
+        for i,x in enumerate(r): x['frame_sha256']=str(i)
+        s=[dict(sample_id=x['sample_id'],segment_id=None) for x in r]
+        labels=label_rows(r,s)
+        support={p:dict(Counter(canonical(x['raw_target']) for x in labels if x['split']==p)) for p in PARTS}
+        files={'samples.jsonl':jsonl(r),'labels.jsonl':jsonl(labels),'review_queue.jsonl':jsonl(review_sample(r))}
+        m=dict(schema='shadow/dataset/1',seed=42,output_hashes={k:hashlib.sha256(v.encode()).hexdigest() for k,v in files.items()},counts=dict(Counter(x['split'] for x in labels)),split_ids={p:[x['sample_id'] for x in labels if x['split']==p] for p in (*PARTS,'excluded')},class_support=support,train_vocabulary=sorted(support['train']))
+        m['dataset_id']=hashlib.sha256(canonical(m).encode()).hexdigest()
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)
+            for k,v in files.items(): (p/k).write_text(v)
+            (p/'manifest.json').write_text(json.dumps(m))
+            self.assertEqual(verify_dataset(p)[0],m)
+            b=baseline(p); self.assertEqual(b['accuracy']['majority'],1); self.assertFalse(b['test_evaluated']); self.assertEqual(b['previous_action_covered'],0)
+            (p/'labels.jsonl').write_text('tampered')
+            with self.assertRaises(ValueError): verify_dataset(p)

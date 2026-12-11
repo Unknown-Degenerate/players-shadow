@@ -1,5 +1,5 @@
 {
-  "revision": 12,
+  "revision": 13,
   "S0": {
     "repository_cli": "tested",
     "source_manifest": "tested",
@@ -53,7 +53,7 @@
   "S3": {
     "status": "partial",
     "dataset": "exploratory",
-    "tests_passed": 43,
+    "tests_passed": 44,
     "train": 186,
     "validation": 20,
     "test": 30,
@@ -62,12 +62,13 @@
     "promotion_ready": false,
     "remaining": [
       "review ingestion and agreement",
-      "independent duplicate verification",
-      "reusable baselines",
-      "manifest verification and resume",
+      "independent perceptual duplicate verification",
+      "dataset resume",
       "additional sessions",
       "adapter mapping evidence"
-    ]
+    ],
+    "dataset_verification": "frozen manifest, payload, labels, support and exact cross-split hashes verified",
+    "baseline_cli": "validation only; executed"
   },
   "S4": "pending",
   "S5": "pending",

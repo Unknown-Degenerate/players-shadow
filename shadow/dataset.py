@@ -152,3 +152,70 @@ def build(audit, extraction, out, seed=42):
     publish(out,files.items())
     return {'dataset_id':manifest['dataset_id'],'counts':dict(counts),'exploratory':True,
             'promotion_ready':False}
+
+
+def verify_dataset(directory):
+    """Verify a frozen revision-1 dataset and reproduce its labels without training."""
+    root = Path(directory)
+    manifest = json.loads((root/'manifest.json').read_text())
+    body = dict(manifest)
+    identity = body.pop('dataset_id')
+    if body['schema'] != 'shadow/dataset/1' or hashlib.sha256(canonical(body).encode()).hexdigest() != identity:
+        raise ValueError('dataset manifest identity mismatch')
+    names = {'samples.jsonl', 'labels.jsonl', 'review_queue.jsonl'}
+    if set(body['output_hashes']) != names:
+        raise ValueError('unexpected dataset file inventory')
+    for name in names:
+        if digest(root/name) != body['output_hashes'][name]:
+            raise ValueError('dataset payload mismatch: '+name)
+    rows, labels, queue = ([json.loads(line) for line in (root/name).read_text().splitlines()]
+                           for name in ('samples.jsonl','labels.jsonl','review_queue.jsonl'))
+    ids = [r['sample_id'] for r in rows]
+    if len(ids) != len(set(ids)) or ids != [r['sample_id'] for r in labels]:
+        raise ValueError('sample identity mismatch')
+    if any(r['split'] not in (*PARTS,'excluded') for r in labels):
+        raise ValueError('invalid split')
+    splits = {p:[r['sample_id'] for r in labels if r['split']==p] for p in (*PARTS,'excluded')}
+    if splits != body['split_ids'] or dict(Counter(r['split'] for r in labels)) != body['counts']:
+        raise ValueError('split membership mismatch')
+    segments = [{'sample_id':r['sample_id'],'segment_id':r['segment_id']} for r in labels]
+    if label_rows(rows, segments, body['seed']) != labels or review_sample(rows,body['seed']) != queue:
+        raise ValueError('derived labels or review queue mismatch')
+    support = {p:dict(Counter(canonical(r['raw_target']) for r in labels if r['split']==p and r['raw_target'])) for p in PARTS}
+    if support != body['class_support'] or sorted(support['train']) != body['train_vocabulary']:
+        raise ValueError('class support mismatch')
+    hashes = defaultdict(set)
+    for row,label in zip(rows,labels):
+        if label['split'] in PARTS and row['frame_sha256']:
+            hashes[row['frame_sha256']].add(label['split'])
+    if any(len(parts)>1 for parts in hashes.values()):
+        raise ValueError('exact duplicate crosses partitions')
+    return manifest, rows, labels
+
+
+def baseline(directory):
+    """Validation only; previous action uses prior retained sample in same segment."""
+    manifest, rows, labels = verify_dataset(directory)
+    counts = Counter(canonical(r['raw_target']) for r in labels if r['split']=='train' and r['raw_target'])
+    if not counts:
+        raise ValueError('empty training targets')
+    majority = min(counts, key=lambda k:(-counts[k],k))
+    previous = {}
+    scores = {'majority':0,'previous_action':0}
+    support = 0; covered = 0
+    pairs = sorted(zip(rows,labels),key=lambda pair:(pair[0]['session_id'],pair[0]['action_id']))
+    for row,label in pairs:
+        if label['split'] != 'validation' or not label['raw_target']:
+            continue
+        target = canonical(label['raw_target']); support += 1
+        scores['majority'] += target == majority
+        key = (row['session_id'],label['segment_id'])
+        prior = previous.get(key) if label['segment_id'] is not None else None
+        if prior is not None and prior[0]+1 == row['action_id']:
+            covered += 1; scores['previous_action'] += target == prior[1]
+        previous[key] = (row['action_id'],target)
+    return {'dataset_id':manifest['dataset_id'],'partition':'validation','support':support,
+            'majority_target':json.loads(majority),'correct':scores,'previous_action_covered':covered,
+            'accuracy':{k:v/support if support else None for k,v in scores.items()},
+            'previous_action_policy':'adjacent retained validation action in same non-null segment; otherwise abstain counted incorrect',
+            'test_evaluated':False,'descriptive_only':True}

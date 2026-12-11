@@ -11,6 +11,8 @@ def main(argv=None):
     m=sub.add_parser('map-actions'); m.add_argument('--audit',required=True); m.add_argument('--extraction',required=True); m.add_argument('--out',required=True)
     j=sub.add_parser('associate'); j.add_argument('--audit',required=True); j.add_argument('--extraction',required=True); j.add_argument('--out',required=True)
     d=sub.add_parser('split'); d.add_argument('--audit',required=True); d.add_argument('--extraction',required=True); d.add_argument('--out',required=True); d.add_argument('--seed',type=int,default=42)
+    for name in ('verify-dataset','baseline'):
+        v=sub.add_parser(name); v.add_argument('--dataset',required=True)
     for name in ('review','train','evaluate','export'): sub.add_parser(name,help='Not implemented')
     args=p.parse_args(argv)
     if args.command in ('segment','map-actions','associate'):
@@ -18,6 +20,12 @@ def main(argv=None):
             from .align import segment_reports
             report=segment_reports(args.audit,args.extraction,args.out,actions=args.command!='segment',associate=args.command=='associate')
         except (ValueError,OSError,KeyError,TypeError) as e: print(str(e),file=sys.stderr); return 2
+        print(json.dumps(report)); return 0
+    if args.command in ('verify-dataset','baseline'):
+        try:
+            from .dataset import verify_dataset, baseline
+            report=baseline(args.dataset) if args.command=='baseline' else {'dataset_id':verify_dataset(args.dataset)[0]['dataset_id'],'verified':True}
+        except (ValueError,OSError,KeyError,TypeError) as e: print(str(e),file=sys.stderr); return 3
         print(json.dumps(report)); return 0
     if args.command=='split':
         try:
