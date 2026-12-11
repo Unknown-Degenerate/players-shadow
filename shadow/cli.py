@@ -6,7 +6,7 @@ import sys
 def main(argv=None):
     p=argparse.ArgumentParser(prog='python -m shadow'); sub=p.add_subparsers(dest='command',required=True)
     a=sub.add_parser('audit'); a.add_argument('--sessions',required=True); a.add_argument('--out',required=True)
-    e=sub.add_parser('extract'); e.add_argument('--sessions',required=True); e.add_argument('--knowledge'); e.add_argument('--adapter',required=True); e.add_argument('--out',required=True); e.add_argument('--limit',type=int,default=30)
+    e=sub.add_parser('extract'); e.add_argument('--sessions',required=True); e.add_argument('--knowledge'); e.add_argument('--adapter',required=True); e.add_argument('--out',required=True); e.add_argument('--limit',type=int); e.add_argument('--resume',action='store_true')
     g=sub.add_parser('segment'); g.add_argument('--audit',required=True); g.add_argument('--extraction',required=True); g.add_argument('--out',required=True)
     m=sub.add_parser('map-actions'); m.add_argument('--audit',required=True); m.add_argument('--extraction',required=True); m.add_argument('--out',required=True)
     j=sub.add_parser('associate'); j.add_argument('--audit',required=True); j.add_argument('--extraction',required=True); j.add_argument('--out',required=True)
@@ -21,7 +21,7 @@ def main(argv=None):
     if args.command=='extract':
         try:
             from .extract import run
-            report=run(args.sessions,args.knowledge,args.adapter,args.out,args.limit)
+            report=run(args.sessions,args.knowledge,args.adapter,args.out,args.limit,**({'resume':True} if args.resume else {}))
         except ImportError as e: print(str(e),file=sys.stderr); return 4
         except (ValueError,OSError) as e: print(str(e),file=sys.stderr); return 2
         print(json.dumps(report)); return 3 if report['errors'] else 0

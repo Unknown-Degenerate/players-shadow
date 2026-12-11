@@ -11,7 +11,7 @@ class OptionalKnowledge(unittest.TestCase):
     def test_cli_omission(self):
         with patch('shadow.extract.run',return_value={'errors':[]}) as call:
             self.assertEqual(main(['extract','--sessions','s','--adapter','a','--out','o']),0)
-            call.assert_called_once_with('s',None,'a','o',30)
+            call.assert_called_once_with('s',None,'a','o',None)
     def test_unknown_fields(self):
         state=bridge({'screen_type':'UNKNOWN'},1)
         for key in ('content_hash','tick','grid','player','examine_cache','ts'):
