@@ -26,23 +26,50 @@ def main(argv=None):
     for name in ('evaluation','runtime','wrapper','policy','hierarchy'): gate.add_argument('--'+name)
     for name in ('verify-dataset','baseline'):
         v=sub.add_parser(name); v.add_argument('--dataset',required=True)
-    for command in ('verify-historical','training-inputs'):
-        h=sub.add_parser(command)
-        for name in ('dataset','recovery','evaluation','states','historical'): h.add_argument('--'+name,required=True)
+    train=sub.add_parser('train',help='Fit a visual movement model from reviewed frames')
+    for arg in ('sessions','annotations','out'): train.add_argument('--'+arg, required=True)
+    train.add_argument('--reviewer')
+    split=train.add_mutually_exclusive_group()
+    split.add_argument('--validation-session')
+    split.add_argument('--validation-start',type=int)
+    predict=sub.add_parser('predict')
+    predict.add_argument('--model',required=True)
+    predict.add_argument('--frame',required=True)
+    play=sub.add_parser('play',help='Observe by default, opt in to bounded X11 movement')
+    play.add_argument('--model',required=True)
+    play.add_argument('--window',required=True)
+    play.add_argument('--steps',type=int,default=20)
+    play.add_argument('--interval',type=float,default=.4)
+    play.add_argument('--execute',action='store_true')
+    play.add_argument('--diagonals',action='store_true')
     for name in ('evaluate','export'): sub.add_parser(name,help='Not implemented')
-    t=sub.add_parser('train')
-    for name in ('dataset','recovery','evaluation','states','historical','review','evidence','runtime','out'): t.add_argument('--'+name,required=True)
-    t.add_argument('--authorize-exploratory',action='store_true'); t.add_argument('--resume',action='store_true'); t.add_argument('--seed',type=int,choices=(42,43,44),required=True)
+    sub.add_parser('probe-adapter', help='Check Shadow movement offline without sending input')
     args=p.parse_args(argv)
-    if args.command=='train':
-        if not args.authorize_exploratory: print('explicit exploratory authorization required',file=sys.stderr); return 3
+    if args.command in ('train','predict','play'):
+        import subprocess
         try:
-            from .train import prepare, fit
-            d=prepare((args.dataset,args.recovery,args.evaluation,args.states,args.historical),args.review,args.evidence,args.runtime)
-            report=fit(d,args.out,args.seed,resume=args.resume)
+            from . import bot
+            if args.command=='train':
+                report=bot.fit(args.sessions,args.annotations,args.out,args.reviewer,args.validation_session,args.validation_start)
+            elif args.command=='predict':
+                with bot.Image.open(args.frame) as im:
+                    report=bot.predict(bot.load(args.model),bot.features(im))
+            else:
+                if not 1<=args.steps<=1000 or not .12<=args.interval<=30:
+                    p.error('steps must be 1..1000 and interval 0.12..30 seconds')
+                report=bot.play(bot.load(args.model),args.window,args.steps,args.execute,args.diagonals,args.interval)
         except ImportError as e: print(str(e),file=sys.stderr); return 4
-        except (ValueError,OSError,KeyError,TypeError) as e: print(str(e),file=sys.stderr); return 3
+        except (OSError,ValueError,KeyError,TypeError,subprocess.SubprocessError) as e:
+            print(str(e),file=sys.stderr); return 3
         print(json.dumps(report)); return 0
+    if args.command == 'probe-adapter':
+        from .probe import probe_adapter
+        try:
+            print(json.dumps(probe_adapter(), sort_keys=True))
+            return 0
+        except (ValueError, OSError, SyntaxError, TypeError) as exc:
+            print(str(exc), file=sys.stderr)
+            return 3
     if args.command in ('segment','map-actions','associate'):
         try:
             from .align import segment_reports
@@ -59,17 +86,6 @@ def main(argv=None):
         try:
             from .dataset import evaluation_revision, probe_map
             report=evaluation_revision(args.dataset,args.recovery,args.out) if args.command=='revise-evaluation' else probe_map(args.features,args.adapter)
-        except ImportError as e: print(str(e),file=sys.stderr); return 4
-        except (ValueError,OSError,KeyError,TypeError) as e: print(str(e),file=sys.stderr); return 3
-        print(json.dumps(report)); return 0
-    if args.command in ('verify-historical','training-inputs'):
-        try:
-            from .dataset import verify_historical, training_inputs
-            inputs=(args.dataset,args.recovery,args.evaluation,args.states,args.historical)
-            if args.command=='verify-historical': report=verify_historical(*inputs)
-            else:
-                d=training_inputs(*inputs)
-                report=dict(d['report'], vocabulary=d['vocab'], normalization={'mean':d['mean'].tolist(),'std':d['std'].tolist(),'count':d['count'].tolist()}, unseen_validation=int((d['parts']['validation']['target']<0).sum()))
         except ImportError as e: print(str(e),file=sys.stderr); return 4
         except (ValueError,OSError,KeyError,TypeError) as e: print(str(e),file=sys.stderr); return 3
         print(json.dumps(report)); return 0

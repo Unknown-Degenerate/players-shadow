@@ -1,0 +1,1 @@
+{"action_count": 17, "adapter_sha256": "fb499f68a0a547fb00bf9e99ed0be12186d94efa71444cc4b0426afad792e0ec", "cases": 340, "declared_vector_size": 52, "historical_profile_verified": false, "legal_mask_verified": false, "live_verified": false, "offline_passed": true, "promotion_ready": false, "schema": "shadow/adapter-probe/1", "simulated_keys": 12}

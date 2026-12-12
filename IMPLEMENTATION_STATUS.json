@@ -53,7 +53,7 @@
   "S3": {
     "status": "partial",
     "dataset": "exploratory",
-    "tests_passed": 64,
+    "tests_passed": 56,
     "train": 107,
     "validation": 17,
     "test": 30,
@@ -62,10 +62,10 @@
     "promotion_ready": false,
     "remaining": [
       "independent sessions",
-      "parser and mapping accuracy",
-      "historical control/build/timing evidence",
-      "live wrapper and legal masks",
-      "Futa obstacle recognition",
+      "parser accuracy",
+      "historical controls and reviewed mapping",
+      "historical scalar reconstruction",
+      "legal action mask and live verification",
       "independent reviewer agreement"
     ],
     "dataset_verification": "frozen manifest, payload, labels, support and exact cross-split hashes verified",
@@ -79,31 +79,115 @@
     "acceptance_gate": "v9: revised layer recomputed, operator runtime report source-bound; exploratory raw eligible; promotion blocked",
     "evaluation_revision": "107/17/30 targets; three validation targets removed; original frozen",
     "map_probe": "synthetic pure feature runtime passed; full runtime pending",
-    "shadow_owned_adapter": "17-action movement contract; mock dispatch tested; full runtime and live profile pending",
-    "shadow_observation": "synthetic assembler 52 values plus validity; CNN output 192 CPU batches 1/4/16; live wrapper pending",
-    "historical_layer": "107 train / 17 validation; 39/10 maps; 27 cardinal candidates; no certified targets or test features",
-    "live_operator_report": "diagonal movement unaffected by monsters; Futa trailing obstacles, glyphs unknown",
-    "historical_acceptance": "v13 deterministic rebuild and byte comparison passed; promotion blocked"
+    "shadow_owned_adapter": "17 IDs checked against static source and synthetic dispatch. Full feature runtime and live profile pending."
   },
-  "S4": {
-    "status": "S4.1 and S4.2 exploratory CPU baseline executed; performance inadequate",
-    "seeds": [
-      42,
-      43,
-      44
-    ],
-    "duration_support": {
-      "train": 27,
-      "validation": 5
-    },
-    "remaining": [
-      "compare revised-split majority and previous-action baselines",
-      "S4.3 CNN and S4.4 recurrent experiments subject to authorization",
-      "independent sessions and certification"
-    ]
-  },
+  "S4": "Exploratory visual movement imitation implemented independently of the historical adapter head",
   "S5": "pending",
   "S6": "pending",
   "S7": "pending",
-  "acceptance": "S3 promotion blocked; exploratory baseline executed; no test inference"
+  "acceptance": "S3 and production promotion blocked. No live gameplay verification.",
+  "offline_adapter": {
+    "probe": "python -m shadow probe-adapter",
+    "cases": 340,
+    "simulated_keys": 12,
+    "live_verified": false,
+    "legal_mask_verified": false,
+    "historical_profile_verified": false
+  },
+  "revision_22_tests": {
+    "passed": 52,
+    "skipped_missing_evidence": 8
+  },
+  "revision_23_tests": {
+    "passed": 53,
+    "skipped_missing_evidence": 8
+  },
+  "validation": {
+    "version": "shadow-visual-knn-1",
+    "classes": [
+      "MOVE_N",
+      "MOVE_S",
+      "MOVE_W",
+      "MOVE_E",
+      "MOVE_NW",
+      "MOVE_NE",
+      "MOVE_SW",
+      "MOVE_SE",
+      "ABSTAIN"
+    ],
+    "train": 39,
+    "support": {
+      "ABSTAIN": 3,
+      "MOVE_S": 9,
+      "MOVE_E": 11,
+      "MOVE_W": 16
+    },
+    "validation": 26,
+    "annotation_sha256": "cf2a64bcd21d0c59a43aa5b361e71ef2a65b61a121ced76ee5ebbd30cd4489a5",
+    "reviewer": null,
+    "validation_session": null,
+    "validation_start": 79,
+    "embargo": 32,
+    "excluded": 31,
+    "promotion_ready": false,
+    "correct": 5,
+    "accuracy": 0.19230769230769232,
+    "validation_support": {
+      "MOVE_E": 10,
+      "MOVE_N": 7,
+      "MOVE_W": 4,
+      "MOVE_S": 1,
+      "ABSTAIN": 4
+    },
+    "majority_accuracy": 0.15384615384615385,
+    "abstained": 3
+  },
+  "pilot": {
+    "version": "shadow-visual-knn-1",
+    "classes": [
+      "MOVE_N",
+      "MOVE_S",
+      "MOVE_W",
+      "MOVE_E",
+      "MOVE_NW",
+      "MOVE_NE",
+      "MOVE_SW",
+      "MOVE_SE",
+      "ABSTAIN"
+    ],
+    "train": 83,
+    "support": {
+      "ABSTAIN": 8,
+      "MOVE_S": 14,
+      "MOVE_E": 31,
+      "MOVE_W": 25,
+      "MOVE_N": 5
+    },
+    "validation": 0,
+    "annotation_sha256": "cf2a64bcd21d0c59a43aa5b361e71ef2a65b61a121ced76ee5ebbd30cd4489a5",
+    "reviewer": null,
+    "validation_session": null,
+    "validation_start": null,
+    "embargo": 0,
+    "excluded": 13,
+    "promotion_ready": false
+  },
+  "launcher": "shadow.sh",
+  "revision_24_tests": {
+    "passed": 54,
+    "skipped_missing_evidence": 8
+  },
+  "revision_25_tests": {
+    "passed": 57,
+    "skipped_missing_evidence": 8,
+    "rust_unit_passed": 1,
+    "gui_live_verified": false
+  },
+  "rust_labeler": {
+    "starter_screen_examples": 96,
+    "starter_intent_examples": 3,
+    "human_review": true,
+    "margin_threshold": 0.25,
+    "accuracy_verified": false
+  }
 }

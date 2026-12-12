@@ -383,6 +383,10 @@ def reviewed_layer(directory, annotations, out):
     return summary
 
 
+CANDIDATE_NAMES = {'MOVE_N':'UP','MOVE_S':'DOWN','MOVE_W':'LEFT','MOVE_E':'RIGHT','MOVE_NW':'UP_LEFT','MOVE_NE':'UP_RIGHT',
+             'MOVE_SW':'DOWN_LEFT','MOVE_SE':'DOWN_RIGHT','PICKUP':'PICKUP','INVENTORY':'OPEN_INV'}
+
+
 def adapter_mapping(source):
     """Read literal adapter declarations without importing or executing game code."""
     import ast
@@ -390,10 +394,19 @@ def adapter_mapping(source):
     tree = ast.parse(path.read_text())
     maps = [n.value for n in ast.walk(tree) if isinstance(n, ast.Assign)
             and any(isinstance(t, ast.Attribute) and t.attr == 'action_map' for t in n.targets)]
-    if len(maps) != 1:
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and any(
+                isinstance(t, ast.Name) and t.id == 'ACTION_MAP' for t in node.targets):
+            expr = node.value
+            if (isinstance(expr, ast.Call) and isinstance(expr.func, ast.Name)
+                    and expr.func.id == 'MappingProxyType' and len(expr.args) == 1
+                    and not expr.keywords):
+                expr = expr.args[0]
+            maps.append(expr)
+    if len(maps) != 1 or not isinstance(maps[0], ast.Dict):
         raise ValueError('expected one literal adapter action_map')
     mapping = ast.literal_eval(maps[0])
-    if not isinstance(mapping, dict) or set(mapping) != set(range(len(mapping))) or any(type(v) is not str for v in mapping.values()) or len(set(mapping.values())) != len(mapping):
+    if not mapping or len(mapping) != len(maps[0].keys) or any(type(k) is not int for k in mapping) or set(mapping) != set(range(len(mapping))) or any(type(v) is not str for v in mapping.values()) or len(set(mapping.values())) != len(mapping):
         raise ValueError('invalid adapter action map')
     return mapping
 
@@ -429,7 +442,6 @@ def recover(directory, annotations, duplicates, adapter, out):
         raise ValueError('duplicate summary mismatch')
     mapping = adapter_mapping(adapter)
     reverse = {v:k for k,v in mapping.items()}
-    names = {'MOVE_N':'UP','MOVE_S':'DOWN','MOVE_W':'LEFT','MOVE_E':'RIGHT','PICKUP':'PICKUP','INVENTORY':'OPEN_INV'}
     with tempfile.TemporaryDirectory() as tmp:
         reviewed_layer(directory,annotations,Path(tmp)/'review')
         reviewed = [json.loads(s) for s in (Path(tmp)/'review'/'reviewed_labels.jsonl').read_text().splitlines()]
@@ -444,7 +456,7 @@ def recover(directory, annotations, duplicates, adapter, out):
         if candidate and p['split']=='train' and p['raw_target'] and not h['quarantine_reasons']:
             item.update(split='train',raw_target=p['raw_target'],duration_ms=p['duration_ms'],recovered=True); recovered+=1
         if item['split']=='train' and item['raw_target']:
-            item['adapter_candidate_id']=reverse.get(names.get(r['canonical_action']))
+            item['adapter_candidate_id']=reverse.get(CANDIDATE_NAMES.get(r['canonical_action']))
         result.append(item)
     if any(digest(p)!=hashes[str(i)] for i,p in enumerate(inputs) if i):
         raise ValueError('input changed during recovery')
@@ -615,94 +627,3 @@ def runtime_evidence(report, adapter, features, wrapper, policy, hierarchy):
     return {'kind':'operator_report_source_bound','revision':revision,'source_sha256':hashes,
             'report_sha256':digest(Path(report)),'worker_vector':48,'manager_vector':23,
             'extractor_output':192,'synthetic_actions':13,'live_verified':False,'legal_mask_verified':False}
-
-
-def historical_layer(directory, recovery, evaluation, states, out):
-    """Publish train/validation features only, with immutable source bindings."""
-    import tempfile
-    from .observation import historical_observation
-    from .adapter import historical_candidate
-    manifest, samples, _ = verify_dataset(directory)
-    evaluation, states = Path(evaluation), Path(states)
-    with tempfile.TemporaryDirectory() as tmp:
-        expected = Path(tmp)/'revision'
-        revision = evaluation_revision(directory,recovery,expected)
-        for name in ('manifest.json','evaluation_labels.jsonl'):
-            if (expected/name).read_bytes() != (evaluation/name).read_bytes():
-                raise ValueError('evaluation revision mismatch')
-    if digest(states)!=manifest['input_hashes']['states.jsonl']:
-        raise ValueError('states hash mismatch')
-    records = [json.loads(s) for s in states.read_text().splitlines()]
-    labels = [json.loads(s) for s in (evaluation/'evaluation_labels.jsonl').read_text().splitlines()]
-    result=[]
-    for sample,label in zip(samples,labels):
-        if label['split'] not in ('train','validation') or not label['raw_target']:
-            continue
-        ref=sample['state_ref']
-        if not isinstance(ref,str) or not ref.startswith('states.jsonl#'):
-            raise ValueError('missing state reference')
-        index=int(ref.split('#')[1])
-        if not 0<=index<len(records): raise ValueError('invalid state reference')
-        record=records[index]; e=record['evidence']
-        if any(e[k]!=sample[k] for k in ('session_id','frame','frame_sha256','screen_type')):
-            raise ValueError('state identity mismatch')
-        obs=historical_observation(record)
-        result.append({'sample_id':sample['sample_id'],'split':label['split'],
-            'map_available':obs['map_available'],'map':obs['map'].astype('uint8').tolist(),
-            'vec':obs['vec'].tolist(),'valid':obs['valid'].tolist(),
-            'adapter_candidate_id':historical_candidate(sample,label),'adapter_target':None})
-    data=jsonl(result)
-    report={'schema':'shadow/historical/1','dataset_id':manifest['dataset_id'],
-        'revision_id':revision['revision_id'],'states_sha256':digest(states),
-        'source_hashes':{n:digest(Path(__file__).parent/n) for n in ('dataset.py','observation.py','adapter.py')},
-        'features_sha256':hashlib.sha256(data.encode()).hexdigest(),
-        'counts':dict(Counter(r['split'] for r in result)),
-        'map_available':dict(Counter(r['split'] for r in result if r['map_available'])),
-        'candidate_support':dict(Counter(str(r['adapter_candidate_id']) for r in result if r['adapter_candidate_id'] is not None)),
-        'test_evaluated':False,'promotion_ready':False}
-    publish(out,[('features.jsonl',data),('manifest.json',canonical(report)+'\n')])
-    return report
-
-
-def verify_historical(directory, recovery, evaluation, states, historical):
-    """Rebuild from pinned inputs; reject any difference, including source drift."""
-    import tempfile
-    historical = Path(historical)
-    with tempfile.TemporaryDirectory() as tmp:
-        expected = Path(tmp)/'historical'
-        report = historical_layer(directory, recovery, evaluation, states, expected)
-        for name in ('manifest.json', 'features.jsonl'):
-            if (historical/name).read_bytes() != (expected/name).read_bytes():
-                raise ValueError('historical layer mismatch: '+name)
-    return dict(report, historical_verified=True, promotion_ready=False)
-
-
-def training_inputs(directory, recovery, evaluation, states, historical):
-    """Verified train/validation arrays; fit vocabulary and scaling on train only."""
-    import numpy as np
-    report = verify_historical(directory,recovery,evaluation,states,historical)
-    rows = [json.loads(s) for s in (Path(historical)/'features.jsonl').read_text().splitlines()]
-    labels = {r['sample_id']:r for r in map(json.loads,(Path(evaluation)/'evaluation_labels.jsonl').read_text().splitlines()) if r['split'] in ('train','validation') and r['raw_target']}
-    if len(rows)!=len(labels) or len({r['sample_id'] for r in rows})!=len(rows):
-        raise ValueError('historical label cardinality mismatch')
-    train = [r for r in rows if r['split']=='train']
-    vocab = sorted({tuple(labels[r['sample_id']]['raw_target']) for r in train})
-    x=np.asarray([r['vec'] for r in train],dtype=np.float64)
-    mask=np.asarray([r['valid'] for r in train],dtype=bool)
-    count=mask.sum(0); mean=np.divide((x*mask).sum(0),count,out=np.zeros(52),where=count>0)
-    std=np.sqrt(np.divide((((x-mean)*mask)**2).sum(0),count,out=np.zeros(52),where=count>0))
-    std[std<1e-8]=1
-    parts={}
-    for part in ('train','validation'):
-        selected=[r for r in rows if r['split']==part]
-        v=np.asarray([r['vec'] for r in selected],dtype=np.float32)
-        m=np.asarray([r['valid'] for r in selected],dtype=bool)
-        targets=[tuple(labels[r['sample_id']]['raw_target']) for r in selected]
-        parts[part]={'ids':[r['sample_id'] for r in selected], 'vec':np.where(m,(v-mean)/std,0).astype('float32'), 'valid':m, 'map':np.asarray([r['map'] for r in selected],dtype=np.uint8), 'map_available':np.asarray([r['map_available'] for r in selected],dtype=bool), 'target':np.asarray([vocab.index(t) if t in vocab else -1 for t in targets],dtype=np.int64)}
-    return {'report':report,'vocab':vocab,'mean':mean,'std':std,'count':count,'parts':parts}
-
-
-def batch_indices(size, batch_size, seed, epoch=0):
-    if size<0 or batch_size<1 or epoch<0: raise ValueError('invalid batch configuration')
-    indices=list(range(size)); random.Random(f'{seed}:{epoch}').shuffle(indices)
-    return [indices[i:i+batch_size] for i in range(0,size,batch_size)]

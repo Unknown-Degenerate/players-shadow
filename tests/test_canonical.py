@@ -4,6 +4,12 @@ from shadow.provenance import inspect_knowledge
 from shadow.knowledge import inspect
 ROOT=Path(__file__).resolve().parents[1]/'evidence/canonical'
 class Canonical(unittest.TestCase):
+    def setUp(self):
+        fixture = (ROOT.parents[1]/'reports/pilot_canonical'
+                   if self._testMethodName == 'test_pilot_provenance' else ROOT)
+        if not fixture.exists():
+            self.skipTest(f'external fixture absent: {fixture.name}')
+
     def test_real_bundle(self):
         r=inspect_knowledge(ROOT); self.assertTrue(r['verified'],r); self.assertEqual(r['computed_counts']['glyphs'],101)
     def test_tamper(self):

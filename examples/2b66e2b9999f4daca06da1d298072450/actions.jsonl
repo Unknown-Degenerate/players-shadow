@@ -1,0 +1,220 @@
+{"event": "press", "action_id": 1, "key": "enter", "held_keys": [], "frame": "frames/00000001.png", "frame_ns": 655643040159, "press_ns": 655745550425, "repeat_events": 0}
+{"event": "release", "action_id": 1, "release_ns": 655859528884, "duration_ms": 113.978459, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 2, "key": "down", "held_keys": [], "frame": "frames/00000002.png", "frame_ns": 659069467789, "press_ns": 659194675327, "repeat_events": 0}
+{"event": "release", "action_id": 2, "release_ns": 659288425112, "duration_ms": 93.749785, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 3, "key": "down", "held_keys": [], "frame": "frames/00000003.png", "frame_ns": 659248292970, "press_ns": 659362769852, "repeat_events": 0}
+{"event": "release", "action_id": 3, "release_ns": 659448951612, "duration_ms": 86.18176, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 4, "key": "g", "held_keys": [], "frame": "frames/00000004.png", "frame_ns": 659335826874, "press_ns": 659482402749, "repeat_events": 0}
+{"event": "release", "action_id": 4, "release_ns": 659627618650, "duration_ms": 145.215901, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 5, "key": "down", "held_keys": [], "frame": "frames/00000005.png", "frame_ns": 660970840196, "press_ns": 661117834560, "repeat_events": 0}
+{"event": "release", "action_id": 5, "release_ns": 661373459203, "duration_ms": 255.624643, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 6, "key": "down", "held_keys": [], "frame": "frames/00000006.png", "frame_ns": 661330563529, "press_ns": 661445499855, "repeat_events": 0}
+{"event": "release", "action_id": 6, "release_ns": 661538076620, "duration_ms": 92.576765, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 7, "key": "down", "held_keys": [], "frame": "frames/00000007.png", "frame_ns": 661421517630, "press_ns": 661591427267, "repeat_events": 0}
+{"event": "release", "action_id": 7, "release_ns": 661695387058, "duration_ms": 103.959791, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 8, "key": "down", "held_keys": [], "frame": "frames/00000008.png", "frame_ns": 661605371798, "press_ns": 661774083420, "repeat_events": 0}
+{"event": "release", "action_id": 8, "release_ns": 661866175744, "duration_ms": 92.092324, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 9, "key": "down", "held_keys": [], "frame": "frames/00000009.png", "frame_ns": 661781551602, "press_ns": 661938948236, "repeat_events": 0}
+{"event": "release", "action_id": 9, "release_ns": 662022705312, "duration_ms": 83.757076, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 10, "key": "down", "held_keys": [], "frame": "frames/00000010.png", "frame_ns": 661954476937, "press_ns": 662092399560, "repeat_events": 0}
+{"event": "release", "action_id": 10, "release_ns": 662158589700, "duration_ms": 66.19014, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 11, "key": "g", "held_keys": [], "frame": "frames/00000011.png", "frame_ns": 662132524168, "press_ns": 662258146303, "repeat_events": 0}
+{"event": "release", "action_id": 11, "release_ns": 662398259870, "duration_ms": 140.113567, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 12, "key": "right", "held_keys": [], "frame": "frames/00000012.png", "frame_ns": 662861297692, "press_ns": 663030912792, "repeat_events": 0}
+{"event": "release", "action_id": 12, "release_ns": 663158243220, "duration_ms": 127.330428, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 13, "key": "right", "held_keys": [], "frame": "frames/00000013.png", "frame_ns": 664859287745, "press_ns": 665014686634, "repeat_events": 0}
+{"event": "release", "action_id": 13, "release_ns": 665151061475, "duration_ms": 136.374841, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 14, "key": "right", "held_keys": [], "frame": "frames/00000014.png", "frame_ns": 665124527169, "press_ns": 665262643780, "repeat_events": 0}
+{"event": "release", "action_id": 14, "release_ns": 665373934850, "duration_ms": 111.29107, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 15, "key": "down", "held_keys": [], "frame": "frames/00000015.png", "frame_ns": 665662313865, "press_ns": 665801856911, "repeat_events": 0}
+{"event": "release", "action_id": 15, "release_ns": 665894890593, "duration_ms": 93.033682, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 16, "key": "down", "held_keys": [], "frame": "frames/00000016.png", "frame_ns": 665840984537, "press_ns": 665950534732, "repeat_events": 0}
+{"event": "release", "action_id": 16, "release_ns": 666047574053, "duration_ms": 97.039321, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 17, "key": "left", "held_keys": [], "frame": "frames/00000017.png", "frame_ns": 666105809199, "press_ns": 666194488058, "repeat_events": 0}
+{"event": "release", "action_id": 17, "release_ns": 666310372876, "duration_ms": 115.884818, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 18, "key": "left", "held_keys": [], "frame": "frames/00000018.png", "frame_ns": 666919130038, "press_ns": 667067988279, "repeat_events": 0}
+{"event": "release", "action_id": 18, "release_ns": 667217409371, "duration_ms": 149.421092, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 19, "key": "right", "held_keys": [], "frame": "frames/00000019.png", "frame_ns": 667283360869, "press_ns": 667454356372, "repeat_events": 0}
+{"event": "release", "action_id": 19, "release_ns": 667551250592, "duration_ms": 96.89422, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 20, "key": "right", "held_keys": [], "frame": "frames/00000020.png", "frame_ns": 667463259758, "press_ns": 667613725952, "repeat_events": 0}
+{"event": "release", "action_id": 20, "release_ns": 667714764981, "duration_ms": 101.039029, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 21, "key": "right", "held_keys": [], "frame": "frames/00000021.png", "frame_ns": 667643203442, "press_ns": 667773375203, "repeat_events": 0}
+{"event": "release", "action_id": 21, "release_ns": 667879402415, "duration_ms": 106.027212, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 22, "key": "right", "held_keys": [], "frame": "frames/00000022.png", "frame_ns": 667821529315, "press_ns": 667941124061, "repeat_events": 0}
+{"event": "release", "action_id": 22, "release_ns": 668045051249, "duration_ms": 103.927188, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 23, "key": "right", "held_keys": [], "frame": "frames/00000023.png", "frame_ns": 668006105784, "press_ns": 668124167640, "repeat_events": 0}
+{"event": "release", "action_id": 23, "release_ns": 668215741042, "duration_ms": 91.573402, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 24, "key": "right", "held_keys": [], "frame": "frames/00000024.png", "frame_ns": 668097396934, "press_ns": 668266877538, "repeat_events": 0}
+{"event": "release", "action_id": 24, "release_ns": 668370347570, "duration_ms": 103.470032, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 25, "key": "right", "held_keys": [], "frame": "frames/00000025.png", "frame_ns": 669845983880, "press_ns": 669983199065, "repeat_events": 0}
+{"event": "release", "action_id": 25, "release_ns": 670080217374, "duration_ms": 97.018309, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 26, "key": "right", "held_keys": [], "frame": "frames/00000026.png", "frame_ns": 670031528118, "press_ns": 670157979045, "repeat_events": 0}
+{"event": "release", "action_id": 26, "release_ns": 670238355569, "duration_ms": 80.376524, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 27, "key": "g", "held_keys": [], "frame": "frames/00000027.png", "frame_ns": 670302248864, "press_ns": 670469159674, "repeat_events": 0}
+{"event": "release", "action_id": 27, "release_ns": 670606392554, "duration_ms": 137.23288, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 28, "key": "i", "held_keys": [], "frame": "frames/00000028.png", "frame_ns": 670928553910, "press_ns": 671045956470, "repeat_events": 0}
+{"event": "release", "action_id": 28, "release_ns": 671152402175, "duration_ms": 106.445705, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 29, "key": "g", "held_keys": [], "frame": "frames/00000029.png", "frame_ns": 671928436459, "press_ns": 672082395176, "repeat_events": 0}
+{"event": "release", "action_id": 29, "release_ns": 672202556579, "duration_ms": 120.161403, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 30, "key": "u", "held_keys": [], "frame": "frames/00000030.png", "frame_ns": 672689489606, "press_ns": 672834222614, "repeat_events": 0}
+{"event": "release", "action_id": 30, "release_ns": 672999507736, "duration_ms": 165.285122, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 31, "key": "left", "held_keys": [], "frame": "frames/00000031.png", "frame_ns": 674202383514, "press_ns": 674366474230, "repeat_events": 0}
+{"event": "release", "action_id": 31, "release_ns": 674482400720, "duration_ms": 115.92649, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 32, "key": "left", "held_keys": [], "frame": "frames/00000032.png", "frame_ns": 674385811825, "press_ns": 674544934962, "repeat_events": 0}
+{"event": "release", "action_id": 32, "release_ns": 674630089123, "duration_ms": 85.154161, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 33, "key": "left", "held_keys": [], "frame": "frames/00000033.png", "frame_ns": 674565422470, "press_ns": 674722820023, "repeat_events": 0}
+{"event": "release", "action_id": 33, "release_ns": 674832875538, "duration_ms": 110.055515, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 34, "key": "left", "held_keys": [], "frame": "frames/00000034.png", "frame_ns": 675121855069, "press_ns": 675300131896, "repeat_events": 0}
+{"event": "release", "action_id": 34, "release_ns": 675436665832, "duration_ms": 136.533936, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 35, "key": "left", "held_keys": [], "frame": "frames/00000035.png", "frame_ns": 675314107363, "press_ns": 675480828065, "repeat_events": 0}
+{"event": "release", "action_id": 35, "release_ns": 675578792581, "duration_ms": 97.964516, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 36, "key": "left", "held_keys": [], "frame": "frames/00000036.png", "frame_ns": 675503034866, "press_ns": 675630581198, "repeat_events": 0}
+{"event": "release", "action_id": 36, "release_ns": 675726491310, "duration_ms": 95.910112, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 37, "key": "left", "held_keys": [], "frame": "frames/00000037.png", "frame_ns": 675695846136, "press_ns": 675812522677, "repeat_events": 0}
+{"event": "release", "action_id": 37, "release_ns": 675891279673, "duration_ms": 78.756996, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 38, "key": "left", "held_keys": [], "frame": "frames/00000038.png", "frame_ns": 675788312200, "press_ns": 675958676399, "repeat_events": 0}
+{"event": "release", "action_id": 38, "release_ns": 676062921882, "duration_ms": 104.245483, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 39, "key": "left", "held_keys": [], "frame": "frames/00000039.png", "frame_ns": 675986704902, "press_ns": 676123287696, "repeat_events": 0}
+{"event": "release", "action_id": 39, "release_ns": 676221513714, "duration_ms": 98.226018, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 40, "key": "left", "held_keys": [], "frame": "frames/00000040.png", "frame_ns": 676176204034, "press_ns": 676301112062, "repeat_events": 0}
+{"event": "release", "action_id": 40, "release_ns": 676405080055, "duration_ms": 103.967993, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 41, "key": "left", "held_keys": [], "frame": "frames/00000041.png", "frame_ns": 676562593635, "press_ns": 676656940283, "repeat_events": 0}
+{"event": "release", "action_id": 41, "release_ns": 676774526448, "duration_ms": 117.586165, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 42, "key": "g", "held_keys": [], "frame": "frames/00000042.png", "frame_ns": 676928170214, "press_ns": 677088357128, "repeat_events": 0}
+{"event": "release", "action_id": 42, "release_ns": 677213414200, "duration_ms": 125.057072, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 43, "key": "left", "held_keys": [], "frame": "frames/00000043.png", "frame_ns": 677118660762, "press_ns": 677275896888, "repeat_events": 0}
+{"event": "release", "action_id": 43, "release_ns": 677363930572, "duration_ms": 88.033684, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 44, "key": "left", "held_keys": [], "frame": "frames/00000044.png", "frame_ns": 677302995157, "press_ns": 677422656702, "repeat_events": 0}
+{"event": "release", "action_id": 44, "release_ns": 677519961108, "duration_ms": 97.304406, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 45, "key": "left", "held_keys": [], "frame": "frames/00000045.png", "frame_ns": 677584583804, "press_ns": 677741851953, "repeat_events": 0}
+{"event": "release", "action_id": 45, "release_ns": 677836842898, "duration_ms": 94.990945, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 46, "key": "right", "held_keys": [], "frame": "frames/00000046.png", "frame_ns": 678130337629, "press_ns": 678245860150, "repeat_events": 0}
+{"event": "release", "action_id": 46, "release_ns": 678356815610, "duration_ms": 110.95546, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 47, "key": "right", "held_keys": [], "frame": "frames/00000047.png", "frame_ns": 678308412339, "press_ns": 678422620614, "repeat_events": 0}
+{"event": "release", "action_id": 47, "release_ns": 678520621046, "duration_ms": 98.000432, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 48, "key": "right", "held_keys": [], "frame": "frames/00000048.png", "frame_ns": 678491443126, "press_ns": 678585120308, "repeat_events": 0}
+{"event": "release", "action_id": 48, "release_ns": 678699385428, "duration_ms": 114.26512, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 49, "key": "right", "held_keys": [], "frame": "frames/00000049.png", "frame_ns": 678583624553, "press_ns": 678757748892, "repeat_events": 0}
+{"event": "release", "action_id": 49, "release_ns": 678866924505, "duration_ms": 109.175613, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 50, "key": "right", "held_keys": [], "frame": "frames/00000050.png", "frame_ns": 678853383623, "press_ns": 678986734585, "repeat_events": 0}
+{"event": "release", "action_id": 50, "release_ns": 679069655596, "duration_ms": 82.921011, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 51, "key": "right", "held_keys": [], "frame": "frames/00000051.png", "frame_ns": 679397547390, "press_ns": 679557028957, "repeat_events": 0}
+{"event": "release", "action_id": 51, "release_ns": 679650101816, "duration_ms": 93.072859, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 52, "key": "down", "held_keys": [], "frame": "frames/00000052.png", "frame_ns": 680217471128, "press_ns": 680377359271, "repeat_events": 0}
+{"event": "release", "action_id": 52, "release_ns": 680495651719, "duration_ms": 118.292448, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 53, "key": "down", "held_keys": [], "frame": "frames/00000053.png", "frame_ns": 680489617957, "press_ns": 680582329175, "repeat_events": 0}
+{"event": "release", "action_id": 53, "release_ns": 680697076687, "duration_ms": 114.747512, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 54, "key": "space", "held_keys": [], "frame": "frames/00000054.png", "frame_ns": 680855343045, "press_ns": 680952987619, "repeat_events": 0}
+{"event": "release", "action_id": 54, "release_ns": 681108916620, "duration_ms": 155.929001, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 55, "key": "left", "held_keys": [], "frame": "frames/00000055.png", "frame_ns": 681571668986, "press_ns": 681686702000, "repeat_events": 0}
+{"event": "release", "action_id": 55, "release_ns": 681775254195, "duration_ms": 88.552195, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 56, "key": "left", "held_keys": [], "frame": "frames/00000056.png", "frame_ns": 681750756425, "press_ns": 681863631673, "repeat_events": 0}
+{"event": "release", "action_id": 56, "release_ns": 681918411962, "duration_ms": 54.780289, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 57, "key": "left", "held_keys": [], "frame": "frames/00000057.png", "frame_ns": 681840182344, "press_ns": 682002326187, "repeat_events": 0}
+{"event": "release", "action_id": 57, "release_ns": 682073931705, "duration_ms": 71.605518, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 58, "key": "left", "held_keys": [], "frame": "frames/00000058.png", "frame_ns": 682015229658, "press_ns": 682137725691, "repeat_events": 0}
+{"event": "release", "action_id": 58, "release_ns": 682219633013, "duration_ms": 81.907322, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 59, "key": "r", "held_keys": [], "frame": "frames/00000059.png", "frame_ns": 682829538222, "press_ns": 682918068272, "repeat_events": 0}
+{"event": "release", "action_id": 59, "release_ns": 683029450498, "duration_ms": 111.382226, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 60, "key": "left", "held_keys": [], "frame": "frames/00000060.png", "frame_ns": 683092492589, "press_ns": 683248377982, "repeat_events": 0}
+{"event": "release", "action_id": 60, "release_ns": 683371457651, "duration_ms": 123.079669, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 61, "key": "left", "held_keys": [], "frame": "frames/00000061.png", "frame_ns": 683436079178, "press_ns": 683588870614, "repeat_events": 0}
+{"event": "release", "action_id": 61, "release_ns": 683744768400, "duration_ms": 155.897786, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 62, "key": "down", "held_keys": [], "frame": "frames/00000062.png", "frame_ns": 684339776230, "press_ns": 684465288162, "repeat_events": 0}
+{"event": "release", "action_id": 62, "release_ns": 684608328489, "duration_ms": 143.040327, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 63, "key": "down", "held_keys": [], "frame": "frames/00000063.png", "frame_ns": 684618028218, "press_ns": 684792456390, "repeat_events": 0}
+{"event": "release", "action_id": 63, "release_ns": 684867187501, "duration_ms": 74.731111, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 64, "key": "right", "held_keys": [], "frame": "frames/00000064.png", "frame_ns": 685164092668, "press_ns": 685280366300, "repeat_events": 0}
+{"event": "release", "action_id": 64, "release_ns": 685345296612, "duration_ms": 64.930312, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 65, "key": "right", "held_keys": [], "frame": "frames/00000065.png", "frame_ns": 685253336412, "press_ns": 685386780526, "repeat_events": 0}
+{"event": "release", "action_id": 65, "release_ns": 685483708264, "duration_ms": 96.927738, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 66, "key": "right", "held_keys": [], "frame": "frames/00000066.png", "frame_ns": 685436661479, "press_ns": 685522297011, "repeat_events": 0}
+{"event": "release", "action_id": 66, "release_ns": 685604176603, "duration_ms": 81.879592, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 67, "key": "right", "held_keys": [], "frame": "frames/00000067.png", "frame_ns": 685525938986, "press_ns": 685654741361, "repeat_events": 0}
+{"event": "release", "action_id": 67, "release_ns": 685743529771, "duration_ms": 88.78841, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 68, "key": "right", "held_keys": [], "frame": "frames/00000068.png", "frame_ns": 685620970263, "press_ns": 685784170247, "repeat_events": 0}
+{"event": "release", "action_id": 68, "release_ns": 685873138557, "duration_ms": 88.96831, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 69, "key": "right", "held_keys": [], "frame": "frames/00000069.png", "frame_ns": 685804411554, "press_ns": 685901670446, "repeat_events": 0}
+{"event": "release", "action_id": 69, "release_ns": 686014754296, "duration_ms": 113.08385, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 70, "key": "m", "held_keys": [], "frame": "frames/00000070.png", "frame_ns": 686078066356, "press_ns": 686222997387, "repeat_events": 0}
+{"event": "release", "action_id": 70, "release_ns": 686350146782, "duration_ms": 127.149395, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 71, "key": "m", "held_keys": [], "frame": "frames/00000071.png", "frame_ns": 686636757032, "press_ns": 686783078268, "repeat_events": 0}
+{"event": "release", "action_id": 71, "release_ns": 686903512235, "duration_ms": 120.433967, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 72, "key": "right", "held_keys": [], "frame": "frames/00000072.png", "frame_ns": 686812142950, "press_ns": 686906417962, "repeat_events": 0}
+{"event": "release", "action_id": 72, "release_ns": 686997617809, "duration_ms": 91.199847, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 73, "key": "right", "held_keys": [], "frame": "frames/00000073.png", "frame_ns": 686906254703, "press_ns": 687047622876, "repeat_events": 0}
+{"event": "release", "action_id": 73, "release_ns": 687137160349, "duration_ms": 89.537473, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 74, "key": "right", "held_keys": [], "frame": "frames/00000074.png", "frame_ns": 687087398118, "press_ns": 687181589964, "repeat_events": 0}
+{"event": "release", "action_id": 74, "release_ns": 687265640148, "duration_ms": 84.050184, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 75, "key": "right", "held_keys": [], "frame": "frames/00000075.png", "frame_ns": 687179087083, "press_ns": 687321640227, "repeat_events": 0}
+{"event": "release", "action_id": 75, "release_ns": 687408319156, "duration_ms": 86.678929, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 76, "key": "right", "held_keys": [], "frame": "frames/00000076.png", "frame_ns": 687272099256, "press_ns": 687447746276, "repeat_events": 0}
+{"event": "release", "action_id": 76, "release_ns": 687543839327, "duration_ms": 96.093051, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 77, "key": "right", "held_keys": [], "frame": "frames/00000077.png", "frame_ns": 687458910531, "press_ns": 687576326154, "repeat_events": 0}
+{"event": "release", "action_id": 77, "release_ns": 687676403875, "duration_ms": 100.077721, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 78, "key": "right", "held_keys": [], "frame": "frames/00000078.png", "frame_ns": 687548569409, "press_ns": 687713790334, "repeat_events": 0}
+{"event": "release", "action_id": 78, "release_ns": 687813086413, "duration_ms": 99.296079, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 79, "key": "right", "held_keys": [], "frame": "frames/00000079.png", "frame_ns": 687723300786, "press_ns": 687843905318, "repeat_events": 0}
+{"event": "release", "action_id": 79, "release_ns": 687956659514, "duration_ms": 112.754196, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 80, "key": "right", "held_keys": [], "frame": "frames/00000080.png", "frame_ns": 687816378497, "press_ns": 687989060447, "repeat_events": 0}
+{"event": "release", "action_id": 80, "release_ns": 688084977999, "duration_ms": 95.917552, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 81, "key": "right", "held_keys": [], "frame": "frames/00000081.png", "frame_ns": 688173413663, "press_ns": 688300379545, "repeat_events": 0}
+{"event": "release", "action_id": 81, "release_ns": 688445605733, "duration_ms": 145.226188, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 82, "key": "right", "held_keys": [], "frame": "frames/00000082.png", "frame_ns": 688528772267, "press_ns": 688644926028, "repeat_events": 0}
+{"event": "release", "action_id": 82, "release_ns": 688761037008, "duration_ms": 116.11098, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 83, "key": "up", "held_keys": [], "frame": "frames/00000083.png", "frame_ns": 688801287964, "press_ns": 688965137029, "repeat_events": 0}
+{"event": "release", "action_id": 83, "release_ns": 689099780715, "duration_ms": 134.643686, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 84, "key": "left", "held_keys": [], "frame": "frames/00000084.png", "frame_ns": 689452877859, "press_ns": 689610736414, "repeat_events": 0}
+{"event": "release", "action_id": 84, "release_ns": 689717779271, "duration_ms": 107.042857, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 85, "key": "left", "held_keys": [], "frame": "frames/00000085.png", "frame_ns": 689634181569, "press_ns": 689778349693, "repeat_events": 0}
+{"event": "release", "action_id": 85, "release_ns": 689868465625, "duration_ms": 90.115932, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 86, "key": "right", "held_keys": [], "frame": "frames/00000086.png", "frame_ns": 692457619642, "press_ns": 692622372804, "repeat_events": 0}
+{"event": "release", "action_id": 86, "release_ns": 692767326503, "duration_ms": 144.953699, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 87, "key": "up", "held_keys": [], "frame": "frames/00000087.png", "frame_ns": 692825297728, "press_ns": 692985575862, "repeat_events": 0}
+{"event": "release", "action_id": 87, "release_ns": 693120815617, "duration_ms": 135.239755, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 88, "key": "down", "held_keys": [], "frame": "frames/00000088.png", "frame_ns": 693593191522, "press_ns": 693680488098, "repeat_events": 0}
+{"event": "release", "action_id": 88, "release_ns": 693821572254, "duration_ms": 141.084156, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 89, "key": "right", "held_keys": [], "frame": "frames/00000089.png", "frame_ns": 695005174096, "press_ns": 695156533856, "repeat_events": 0}
+{"event": "release", "action_id": 89, "release_ns": 695283624340, "duration_ms": 127.090484, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 90, "key": "right", "held_keys": [], "frame": "frames/00000090.png", "frame_ns": 695381139098, "press_ns": 695534934273, "repeat_events": 0}
+{"event": "release", "action_id": 90, "release_ns": 695654373803, "duration_ms": 119.43953, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 91, "key": "2", "held_keys": [], "frame": "frames/00000091.png", "frame_ns": 697074594363, "press_ns": 697175526254, "repeat_events": 0}
+{"event": "release", "action_id": 91, "release_ns": 697289678957, "duration_ms": 114.152703, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 92, "key": "left", "held_keys": [], "frame": "frames/00000092.png", "frame_ns": 697939476638, "press_ns": 698053981435, "repeat_events": 0}
+{"event": "release", "action_id": 92, "release_ns": 698148461074, "duration_ms": 94.479639, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 93, "key": "left", "held_keys": [], "frame": "frames/00000093.png", "frame_ns": 698121452013, "press_ns": 698242801861, "repeat_events": 0}
+{"event": "release", "action_id": 93, "release_ns": 698338760970, "duration_ms": 95.959109, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 94, "key": "enter", "held_keys": [], "frame": "frames/00000094.png", "frame_ns": 698503261954, "press_ns": 698671900086, "repeat_events": 0}
+{"event": "release", "action_id": 94, "release_ns": 698723188153, "duration_ms": 51.288067, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 95, "key": "y", "held_keys": [], "frame": "frames/00000095.png", "frame_ns": 699444166896, "press_ns": 699607649292, "repeat_events": 0}
+{"event": "release", "action_id": 95, "release_ns": 699689817033, "duration_ms": 82.167741, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 96, "key": "r", "held_keys": [], "frame": "frames/00000096.png", "frame_ns": 700971552285, "press_ns": 701090039285, "repeat_events": 0}
+{"event": "release", "action_id": 96, "release_ns": 701189983040, "duration_ms": 99.943755, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 97, "key": ".", "held_keys": [], "frame": "frames/00000097.png", "frame_ns": 702081358395, "press_ns": 702211156086, "repeat_events": 0}
+{"event": "release", "action_id": 97, "release_ns": 702313554486, "duration_ms": 102.3984, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 98, "key": "r", "held_keys": [], "frame": "frames/00000098.png", "frame_ns": 702587622583, "press_ns": 702711925429, "repeat_events": 0}
+{"event": "release", "action_id": 98, "release_ns": 702818700929, "duration_ms": 106.7755, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 99, "key": "left", "held_keys": [], "frame": "frames/00000099.png", "frame_ns": 703169216611, "press_ns": 703355347675, "repeat_events": 0}
+{"event": "release", "action_id": 99, "release_ns": 703494993943, "duration_ms": 139.646268, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 100, "key": "left", "held_keys": [], "frame": "frames/00000100.png", "frame_ns": 703370787574, "press_ns": 703531959209, "repeat_events": 0}
+{"event": "release", "action_id": 100, "release_ns": 703655083598, "duration_ms": 123.124389, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 101, "key": "right", "held_keys": [], "frame": "frames/00000101.png", "frame_ns": 704468355467, "press_ns": 704624587268, "repeat_events": 0}
+{"event": "release", "action_id": 101, "release_ns": 704719626231, "duration_ms": 95.038963, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 102, "key": "right", "held_keys": [], "frame": "frames/00000102.png", "frame_ns": 704562688943, "press_ns": 704762101555, "repeat_events": 0}
+{"event": "release", "action_id": 102, "release_ns": 704891292462, "duration_ms": 129.190907, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 103, "key": "space", "held_keys": [], "frame": "frames/00000103.png", "frame_ns": 704883905456, "press_ns": 705040286258, "repeat_events": 0}
+{"event": "release", "action_id": 103, "release_ns": 705142402365, "duration_ms": 102.116107, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 104, "key": "right", "held_keys": [], "frame": "frames/00000104.png", "frame_ns": 705367713584, "press_ns": 705482523259, "repeat_events": 0}
+{"event": "release", "action_id": 104, "release_ns": 705621633155, "duration_ms": 139.109896, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 105, "key": "g", "held_keys": [], "frame": "frames/00000105.png", "frame_ns": 705475508910, "press_ns": 705672099262, "repeat_events": 0}
+{"event": "release", "action_id": 105, "release_ns": 705837225222, "duration_ms": 165.12596, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 106, "key": "up", "held_keys": [], "frame": "frames/00000106.png", "frame_ns": 706117564806, "press_ns": 706267782277, "repeat_events": 0}
+{"event": "release", "action_id": 106, "release_ns": 706358694672, "duration_ms": 90.912395, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 107, "key": "up", "held_keys": [], "frame": "frames/00000107.png", "frame_ns": 706310020682, "press_ns": 706447532578, "repeat_events": 0}
+{"event": "release", "action_id": 107, "release_ns": 706510363793, "duration_ms": 62.831215, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 108, "key": "up", "held_keys": [], "frame": "frames/00000108.png", "frame_ns": 706402301989, "press_ns": 706574998753, "repeat_events": 0}
+{"event": "release", "action_id": 108, "release_ns": 706667972112, "duration_ms": 92.973359, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 109, "key": "up", "held_keys": [], "frame": "frames/00000109.png", "frame_ns": 706613205102, "press_ns": 706750883181, "repeat_events": 0}
+{"event": "release", "action_id": 109, "release_ns": 706843758942, "duration_ms": 92.875761, "repeat_events": 0, "focus_at_release": true}
+{"event": "press", "action_id": 110, "key": "up", "held_keys": [], "frame": "frames/00000110.png", "frame_ns": 706907433047, "press_ns": 707053806259, "repeat_events": 0}
+{"event": "release", "action_id": 110, "release_ns": 707151466633, "duration_ms": 97.660374, "repeat_events": 0, "focus_at_release": true}

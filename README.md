@@ -1,32 +1,122 @@
-# Player's Shadow S0/S1
-From this directory on Linux:
-```sh
+# Player’s Shadow • Revision 25
+
+Install on Linux X11 from the source root. Existing .venv, sessions/ and labels.jsonl can be reused.
+
+```bash
+sudo apt install rustc python3-venv python3-tk xdotool
 python3 -m venv .venv
-. .venv/bin/activate
-pip install -e .
-python -m unittest discover -s tests -v
-python -m shadow audit --sessions /srv/monsterlily/lab/data/shadow/sessions --out /srv/monsterlily/lab/reports/shadow-audit
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+bash shadow.sh
 ```
-The sessions path must contain session directories with actions.jsonl and frames/. Output must be outside the recordings. Audit exit 0 means report produced, not clean data. Exit 2 invalid input, 4 unavailable dependency or unimplemented command. Reports include raw hashes, flags and aligned metadata; no images are copied. Candidate eligibility is raw-only, not training approval. No GPU needed.
 
-Revision 2: exit 3 indicates validation findings; pilot subset intentionally returns 3. See HANDOFF.md for acceptance blockers.
+Rust 1.62 or newer is required for classifier commands. No Cargo downloads. The launcher builds the local executable on first use. Screen and intent labeling also work manually without Rust.
 
-Verify exported audit consistency: `python -m shadow.verify_report PATH`. Exit 3 indicates inconsistency or missing revision-2 validation field; this does not rehash original frames.
+| Menu | Direct command | Purpose |
+|---|---|---|
+| 1 | bash shadow.sh both | Record until F12 and open screen labeling |
+| 2 | bash shadow.sh record | Record only |
+| 3 | bash shadow.sh label | Default screen pass, newest unfinished recording |
+| 4 | bash shadow.sh all | Browse and correct screen labels |
+| 5 | bash shadow.sh intent | Only reviewed gameplay frames missing intent |
+| 6 | bash shadow.sh train | Fit both Rust classifiers from your labels and refresh suggestions |
+| 7 | bash shadow.sh review | Refresh and show only uncertain suggestions across sessions |
+| 8 | bash shadow.sh suggest | Refresh suggestions without training |
+| 9 | bash shadow.sh actions | Original manual movement correction interface |
 
-Revision 4: use a **new output directory** for each audit; existing destinations are refused. Reports are published together by atomic directory rename on Linux. `python -m shadow.provenance PATH` inventories a knowledge bundle without importing it; returns 3 until canonical verification is available. See HANDOFF.md for evidence limits.
+Press a number to save immediately and advance. Left revisits the previous frame. Right skips without saving. Unknown completes review but is excluded from Rust training. Use `python -m shadow.annotate_frames --mode intent --all` to revisit saved intents. Movement training still requires movement judgments from option 9.
 
-## S2 offline pilot
-Install optional perception dependencies and system Tesseract, then run with trusted adapter checkout (directory containing roguebot):
-```sh
-pip install -e '.[perception]'
-python -m shadow extract --sessions /srv/monsterlily/lab/data/shadow/sessions --adapter /path/to/adapter --out /tmp/shadow-pilot --limit 30
+| Key | Screen | Gameplay intent |
+|---|---|---|
+| 1 | Gameplay | Explore |
+| 2 | Inventory | Descend |
+| 3 | Modal | Loot |
+| 4 | Yes/no prompt | Gear |
+| 5 | Death | Recover |
+| 6 | Press any key | Altar |
+| 7 | Unknown | Unknown |
+| 8 | Menu | — |
+| 9 | Map | — |
+
+## Human review
+
+Option 7 regenerates suggestions.jsonl for pending frames. It excludes completed judgments, sorts flagged cases by smallest margin first and displays the appropriate shortcuts and reason. Saving updates labels.jsonl. The suggestions file is a snapshot, refreshed on the next run. No prediction is saved as a human judgment. Screen decisions gate intent suggestions. If a gameplay screen is corrected to a different type, the UI asks before clearing incompatible movement or intent labels.
+
+The Rust classifier learns a mean visual descriptor for each class from 48×27 luminance images. Intent features also include the recorded key. The margin is the gap between the two closest squared distances divided by the second distance. This is not a probability. The default review rules are a margin below 0.25, a distance above 1.5 times the class RMS radius (with a small numerical floor), or fewer than five examples of the suggested class. Increase the margin threshold to flag more cases.
+
+```bash
+SHADOW_MARGIN=0.40 bash shadow.sh review
 ```
-Legacy knowledge accepted without promotion. Output is pilot states and evidence, not a training dataset. See latest HANDOFF section for limitations.
 
-## Revision 0.2.1 — optional knowledge
-The operator confirmed no canonical bundle has ever existed. Omit `--knowledge` for adapter-only extraction. Manifest records knowledge_available=false, knowledge=null and knowledge_enrichment_enabled=false. Explicit supplied knowledge is inspected only; invalid explicit paths still fail. Real 3-frame pilot: 2 GAMEPLAY, 1 UNKNOWN, zero extraction errors. 30 unit tests passed. See reports/pilot_no_knowledge and reports/tests_optional_knowledge.txt.
+These are exploratory rules. A single image and key can be ambiguous. Classes absent from training cannot be predicted. The screen starter uses 96 provisional examples across five classes, and the intent starter uses three earlier judgments covering Loot and Explore. All starter intent guesses require review. No independent accuracy target has been verified. The starter files live under shadow/. Training with at least two known classes per task writes models/screen.bin or models/intent.bin. A task with insufficient labels keeps its previous model. Neither classifier changes the gameplay model.
 
-Optional canonical export: `python -m shadow.export_knowledge --source-repo /path/to/trusted/original/repo --out /path/to/new/bundle`. Requires original tools/export_knowledge.py and tools/import_knowledge.py and their authoritative inputs; invokes upstream export and verification before publishing. Legacy JSON alone is insufficient; no speculative migration. Actual upstream tools absent, so real export not tested. S2 remains partial; no S3 work.
+## Earlier revision notes
 
-### 0.2.2 canonical verification update
-Operator supplied canonical export; exact payload bytes preserved in evidence/canonical (uploaded knowledge(3).json restored to manifest filename). `python -m shadow.provenance evidence/canonical` verifies four-file layout, payload SHA256 and sizes, aggregate SHA256 (sorted compact UTF-8 JSON object with knowledge and glyphs keys), and counts. The aggregate encoding was inferred from the matching export; upstream verifier source remains unavailable. Optional evidence-image layouts are not supported by this verifier. Scrub declaration and semantic facts are not independently verified. Actual seed comparison: 91 matches, zero conflicts, zero missing, 10 new masks retained in report but not enabled without labelled evidence. Three real frames extracted with canonical bundle, zero errors; no historical game content hash inferred. Knowledge-free mode remains supported. See reports/canonical_verification.json, reports/pilot_canonical and reports/tests_canonical.txt. S2 partial; no S3 work. Historical provenance and full audit/extraction remain outstanding. Earlier handoff statements about missing bundle are superseded by this update.
+The menu and shortcuts above supersede previous instructions. The older combined movement editor is now option 9.
+
+# Player’s Shadow • Revision 24
+
+After the Linux X11 setup below, run `bash shadow.sh`. Press Enter for recording followed by labeling, or select another menu option. You can also run these commands directly.
+
+| Command | Result |
+|---|---|
+| `bash shadow.sh both` | Click the game, play, then press F12 to open labeling |
+| `bash shadow.sh record` | Record only |
+| `bash shadow.sh label` | Resume the newest unfinished session |
+| `bash shadow.sh all` | Revisit saved labels across all sessions |
+
+Each run creates its own folder under `sessions/` beside the launcher. Names contain a timestamp and unique ID. Labels stay in the shared `labels.jsonl` beside the launcher for training. Keep that file and the session folders together when updating. Existing recordings under sessions/ still work. Use one labeler at a time.
+
+Automatic selection uses the most recently updated actions log with unreviewed frames for the current reviewer. It skips empty and active sessions. Skipping a frame leaves it pending. Save an Unknown screen judgment to finish an unusable frame. After the last judgment the window closes. Run label again to work on the next recording. A forced termination can leave a .recording marker. Only remove it after confirming that recorder has stopped.
+
+## Visual model from revision 23
+
+This experimental movement bot learns from pre-press screenshots and action labels.
+It runs on CPU. The supplied pilot understands four cardinal directions and abstention.
+It does not manage combat, inventory, stairs, death or resets. Supervise any live trial.
+
+## Install on Linux Mint or Debian using X11
+
+Run commands from the extracted source root. Use a separate environment for Python packages.
+
+```bash
+sudo apt install python3-venv python3-tk xdotool
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m shadow predict --model pilot.npz --frame examples/*/frames/00000002.png
+```
+
+The expected result is MOVE_S. This is a training example. To try a new session, start Monster Lily in a visible window with the usual UI scale. Select the game window when the crosshair appears. Keep it unobscured. The first command only observes.
+
+```bash
+python -m shadow play --window "$(xdotool selectwindow)" --model pilot.npz --steps 10
+python -m shadow play --window "$(xdotool selectwindow)" --model pilot.npz --steps 10 --execute
+```
+
+The second command sends movement keys after a three-second delay. Switch focus away to stop, or press Ctrl+C in the terminal. It stops on abstention, focus loss, repeated nearly identical frames or its step limit. X11 targeted key delivery depends on the game. The visual screen check can miss dialogs. Only run in gameplay. Diagonal input requires a retrained model and explicit `--diagonals` after confirming the controls.
+
+## Record, label and train
+
+```bash
+python scripts/record_shadow.py --window "$(xdotool selectwindow)" --output sessions --fps 30
+python -m shadow.annotate_frames --sessions sessions --out labels.jsonl --reviewer player
+python -m shadow train --sessions sessions --annotations labels.jsonl --reviewer player --out player-01.npz
+python -m shadow play --window "$(xdotool selectwindow)" --model player-01.npz --steps 10
+```
+
+1. Press F12 to end each recording. Use separate runs with varied maps and include menus. Each press saves the latest pre-press frame, not every repeated step during a held key. The recorder reports missed samples. Keep the original actions, PNGs and frame index together.
+2. Press **a** to accept a visible recorded movement as gameplay and advance. To correct the direction press **h j k l** or **y u b n**, then Enter. For menus, prompts and death select the appropriate non-gameplay category and save. Skip ambiguous frames. Saved judgments resume automatically. Use one writer per labels file. The optional --dataset flag retains the old S3 review workflow.
+3. Use at least two different movement classes and include negative examples for live mode. Non-gameplay examples teach abstention. Unknown screens, rejected actions, missing movements and intent-only labels do not teach movement. Model files are never overwritten. Choose a fresh filename after adding examples.
+4. To check generalization, add `--validation-session SESSION_DIRECTORY_NAME` to training with an independent session. For one session use `--validation-start N` with a 32-action gap. Exact PNG matches are excluded from training across splits. Similar consecutive frames can remain correlated. Keep a separate untouched test session. Inspect accuracy, support and abstentions against the majority baseline before enabling input.
+
+## Included pilot evidence
+
+The examples directory contains the first 110 available PNGs and matching events from one historical recording. The original log referenced 4,896 presses. Missing images were not reconstructed. The pilot labels are provisional visual screen classifications paired with logged keys. They are separate from historical human review and the frozen S3 dataset. To correct them, copy pilot.jsonl and open the copy using --sessions examples and --reviewer provisional-visual-plus-key.
+
+```bash
+python -m shadow train --sessions examples --annotations pilot.jsonl --validation-start 79 --out replay-check.npz
+python -m unittest discover -s tests
+```
+
+

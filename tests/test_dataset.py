@@ -148,7 +148,7 @@ class AcceptanceTests(unittest.TestCase):
         import tempfile, shutil, json
         from pathlib import Path
         from shadow.dataset import acceptance
-        root=Path(__file__).resolve().parents[4]
+        root=next((p for p in Path(__file__).resolve().parents if (p/"reports").is_dir() and (p/"evidence").is_dir()),Path(__file__).resolve().parents[1])
         r=root/'reports'; a=root/'evidence'/'adapter-s03-v7'
         if not (r/'shadow-recovered-s03').exists() or not a.exists():
             self.skipTest('cumulative integration fixtures unavailable')
@@ -184,7 +184,7 @@ class RevisionAcceptanceTests(unittest.TestCase):
         import tempfile
         from pathlib import Path
         from shadow.dataset import acceptance
-        root=Path(__file__).resolve().parents[4]
+        root=next((p for p in Path(__file__).resolve().parents if (p/"reports").is_dir() and (p/"evidence").is_dir()),Path(__file__).resolve().parents[1])
         r=root/'reports'; a=root/'evidence'/'adapter-s03-v7'
         if not (r/'shadow-runtime-v9.txt').exists():
             self.skipTest('cumulative runtime evidence unavailable')
