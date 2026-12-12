@@ -73,3 +73,28 @@ class TrainingInputTests(unittest.TestCase):
             dest=Path(tmp)/'layer'; shutil.copytree(args[-1],dest)
             with (dest/'features.jsonl').open('a') as f: f.write('\n')
             with self.assertRaises(ValueError): verify_historical(*args[:-1],dest)
+
+class BaselineTrainingTests(unittest.TestCase):
+    def test_resume_and_masks(self):
+        import tempfile
+        from pathlib import Path
+        import torch
+        from shadow.train import prepare, fit
+        r=Path(__file__).resolve().parents[4]/'reports'
+        args=[r/n for n in ('shadow-dataset-s03','shadow-recovered-s03','shadow-evaluation-s03-v8','shadow-extract-full/states.jsonl','shadow-historical-s03-v13')]
+        e=r.parent/'evidence/adapter-s03-v7'
+        if not all(p.exists() for p in args+[e,r/'shadow-reviewed-s03',r/'shadow-runtime-v9.txt']): self.skipTest('training integration fixtures unavailable')
+        d=prepare(args,r/'shadow-reviewed-s03',e,r/'shadow-runtime-v9.txt')
+        self.assertEqual(int(d['parts']['train']['duration_mask'].sum()),27)
+        self.assertEqual(int(d['parts']['validation']['duration_mask'].sum()),5)
+        self.assertTrue((d['weights']<=5).all())
+        with tempfile.TemporaryDirectory() as tmp:
+            a,b=Path(tmp)/'a',Path(tmp)/'b'
+            full=fit(d,a,42,epochs=3)
+            fit(d,b,42,epochs=3,stop_after=1)
+            resumed=fit(d,b,42,epochs=3,resume=True)
+            self.assertEqual(full,resumed)
+            ca,cb=[torch.load(p/'checkpoint.pt',weights_only=True) for p in (a,b)]
+            for k in ca['model']: self.assertTrue(torch.equal(ca['model'][k],cb['model'][k]))
+            d['binding']['changed']=True
+            with self.assertRaises(ValueError): fit(d,b,42,epochs=3,resume=True)

@@ -1,5 +1,5 @@
 {
-  "revision": 24,
+  "revision": 25,
   "S0": {
     "repository_cli": "tested",
     "source_manifest": "tested",
@@ -53,7 +53,7 @@
   "S3": {
     "status": "partial",
     "dataset": "exploratory",
-    "tests_passed": 63,
+    "tests_passed": 64,
     "train": 107,
     "validation": 17,
     "test": 30,
@@ -86,17 +86,24 @@
     "historical_acceptance": "v13 deterministic rebuild and byte comparison passed; promotion blocked"
   },
   "S4": {
-    "status": "S4.1 partial; no training",
-    "loader": "verified historical layer, train-only normalization and vocabulary, deterministic indices; 36 classes, 3 unseen validation targets",
+    "status": "S4.1 and S4.2 exploratory CPU baseline executed; performance inadequate",
+    "seeds": [
+      42,
+      43,
+      44
+    ],
+    "duration_support": {
+      "train": 27,
+      "validation": 5
+    },
     "remaining": [
-      "duration targets and masks",
-      "class weights",
-      "full acceptance binding and authorization checks",
-      "S4.2 MLP training and checkpoint recovery"
+      "compare revised-split majority and previous-action baselines",
+      "S4.3 CNN and S4.4 recurrent experiments subject to authorization",
+      "independent sessions and certification"
     ]
   },
   "S5": "pending",
   "S6": "pending",
   "S7": "pending",
-  "acceptance": "S3 promotion blocked; historical integrity passed; no training"
+  "acceptance": "S3 promotion blocked; exploratory baseline executed; no test inference"
 }

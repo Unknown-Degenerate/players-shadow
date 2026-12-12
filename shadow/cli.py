@@ -29,8 +29,20 @@ def main(argv=None):
     for command in ('verify-historical','training-inputs'):
         h=sub.add_parser(command)
         for name in ('dataset','recovery','evaluation','states','historical'): h.add_argument('--'+name,required=True)
-    for name in ('train','evaluate','export'): sub.add_parser(name,help='Not implemented')
+    for name in ('evaluate','export'): sub.add_parser(name,help='Not implemented')
+    t=sub.add_parser('train')
+    for name in ('dataset','recovery','evaluation','states','historical','review','evidence','runtime','out'): t.add_argument('--'+name,required=True)
+    t.add_argument('--authorize-exploratory',action='store_true'); t.add_argument('--resume',action='store_true'); t.add_argument('--seed',type=int,choices=(42,43,44),required=True)
     args=p.parse_args(argv)
+    if args.command=='train':
+        if not args.authorize_exploratory: print('explicit exploratory authorization required',file=sys.stderr); return 3
+        try:
+            from .train import prepare, fit
+            d=prepare((args.dataset,args.recovery,args.evaluation,args.states,args.historical),args.review,args.evidence,args.runtime)
+            report=fit(d,args.out,args.seed,resume=args.resume)
+        except ImportError as e: print(str(e),file=sys.stderr); return 4
+        except (ValueError,OSError,KeyError,TypeError) as e: print(str(e),file=sys.stderr); return 3
+        print(json.dumps(report)); return 0
     if args.command in ('segment','map-actions','associate'):
         try:
             from .align import segment_reports
