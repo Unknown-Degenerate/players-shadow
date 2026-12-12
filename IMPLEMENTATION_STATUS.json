@@ -1,5 +1,5 @@
 {
-  "revision": 17,
+  "revision": 20,
   "S0": {
     "repository_cli": "tested",
     "source_manifest": "tested",
@@ -53,18 +53,19 @@
   "S3": {
     "status": "partial",
     "dataset": "exploratory",
-    "tests_passed": 51,
-    "train": 186,
-    "validation": 20,
+    "tests_passed": 52,
+    "train": 107,
+    "validation": 17,
     "test": 30,
     "excluded": 4660,
     "review_queue": 214,
     "promotion_ready": false,
     "remaining": [
-      "independent perceptual duplicate verification",
-      "per-stage resume journal",
-      "additional sessions",
-      "adapter mapping evidence",
+      "independent sessions",
+      "parser accuracy",
+      "historical controls and reviewed mapping",
+      "historical scalar reconstruction",
+      "legal action mask and live verification",
       "independent reviewer agreement"
     ],
     "dataset_verification": "frozen manifest, payload, labels, support and exact cross-split hashes verified",
@@ -74,8 +75,8 @@
     "review_layer": "4896 rows; 181 quarantined; retained raw targets train 176 validation 20 test 30",
     "duplicate_verifier": "operator full report 4896 frames; 151 groups; 14 cross-boundary; recomputed group consistency",
     "recovery_layer": "38 recovered train targets; 107 cross-boundary train targets removed; 107 train targets remain; 27 adapter candidates",
-    "adapter_mapping": "13 literal IDs source verified; commit and historical profile unknown",
-    "acceptance_gate": "implemented; actual gate exit 3; validation/test overlap 1; runtime unverified",
+    "adapter_mapping": "13 static IDs; operator synthetic runtime source-bound; historical profile unverified",
+    "acceptance_gate": "v9: revised layer recomputed, operator runtime report source-bound; exploratory raw eligible; promotion blocked",
     "evaluation_revision": "107/17/30 targets; three validation targets removed; original frozen",
     "map_probe": "synthetic pure feature runtime passed; full runtime pending"
   },

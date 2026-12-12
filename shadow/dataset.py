@@ -453,7 +453,7 @@ def recover(directory, annotations, duplicates, adapter, out):
     publish(dest,[('recovered_labels.jsonl',data),('manifest.json',canonical(summary)+'\n')]); return summary
 
 
-def acceptance(directory, recovery, review, adapter, features):
+def acceptance(directory, recovery, review, adapter, features, evaluation=None, runtime=None, wrapper=None, policy=None, hierarchy=None):
     """Read-only S3 gate; never evaluate model predictions on the frozen test set."""
     import ast
     manifest, rows, labels = verify_dataset(directory)
@@ -483,11 +483,30 @@ def acceptance(directory, recovery, review, adapter, features):
                     constants.update(zip(names,ast.literal_eval(node.value)))
     planes = constants['PLANES']
     shape = [len(planes),constants['MAP_H'],constants['MAP_W']]
+    revision_id = None
+    if evaluation is not None:
+        ep = Path(evaluation)
+        em = json.loads((ep/'manifest.json').read_text())
+        removed = remove_evaluation_overlap(rr)
+        data = jsonl(rr)
+        expected = {'schema':'shadow/evaluation-revision/1','dataset_id':manifest['dataset_id'],
+                    'recovery_sha256':rm['labels_sha256'],'labels_sha256':hashlib.sha256(data.encode()).hexdigest(),
+                    'removed_validation':removed,'retained':dict(Counter(x['split'] for x in rr if x['raw_target'] is not None)),
+                    'promotion_ready':False,'test_evaluated':False}
+        expected['revision_id'] = hashlib.sha256(canonical(expected).encode()).hexdigest()
+        if em != expected or (ep/'evaluation_labels.jsonl').read_bytes() != data.encode():
+            raise ValueError('evaluation revision mismatch')
+        revision_id = em['revision_id']
+    evidence = None
+    if any(x is not None for x in (runtime,wrapper,policy,hierarchy)):
+        if not all(x is not None for x in (runtime,wrapper,policy,hierarchy)):
+            raise ValueError('runtime evidence requires all three additional source files')
+        evidence = runtime_evidence(runtime, adapter, features, wrapper, policy, hierarchy)
     support = {p:Counter() for p in PARTS}; groups_by = {p:set() for p in PARTS}
     masks = {p:Counter() for p in PARTS}; timing = {p:Counter() for p in PARTS}
     for row, item, human in zip(rows,rr,hr):
         p = item['split']
-        if human['split'] in ('validation','test') and any(item[k]!=human[k] for k in ('split','raw_target','duration_ms','adapter_target','intent_target')):
+        if human['split'] in ('validation','test') and not (evaluation is not None and human['split']=='validation' and 'validation_test_duplicate' in item['quarantine_reasons']) and any(item[k]!=human[k] for k in ('split','raw_target','duration_ms','adapter_target','intent_target')):
             raise ValueError('frozen evaluation target changed')
         if p not in PARTS or item['raw_target'] is None: continue
         if item['quarantine_reasons']: raise ValueError('quarantined target retained')
@@ -504,7 +523,10 @@ def acceptance(directory, recovery, review, adapter, features):
     if sessions<3: blockers.append('insufficient independent sessions')
     if any(overlaps.values()): blockers.append('cross-partition duplicate groups')
     if accuracy is None or accuracy<.95: blockers.append('screen accuracy below proposed gate or unavailable')
-    return {'dataset_id':manifest['dataset_id'],'adapter_map':mapping,'static_map_shape':shape,'feature_source_sha256':digest(Path(features)), 'runtime_shape_verified':False,'scalar_shape':None,'sessions':sessions,'screen_accuracy':accuracy,'support':support,'target_masks':masks,'timing':timing,'independent_groups':{p:len(g) for p,g in groups_by.items()},'overlap_groups':overlaps,'blockers':blockers,'promotion_ready':False,'test_evaluated':False}
+    if evidence: blockers.remove('runtime feature/action compatibility unverified')
+    blockers.extend(['live adapter behavior unverified','legal-action mask unavailable','historical scalar reconstruction unverified'])
+    exploratory = bool(revision_id and evidence and not any(overlaps.values()) and masks['train']['raw'] and masks['validation']['raw'])
+    return {'evaluation_revision_id':revision_id,'runtime_evidence':evidence,'exploratory_raw_training_eligible':exploratory,'dataset_id':manifest['dataset_id'],'adapter_map':mapping,'static_map_shape':shape,'feature_source_sha256':digest(Path(features)), 'runtime_shape_verified':bool(evidence),'scalar_shape':[48] if evidence else None,'sessions':sessions,'screen_accuracy':accuracy,'support':support,'target_masks':masks,'timing':timing,'independent_groups':{p:len(g) for p,g in groups_by.items()},'overlap_groups':overlaps,'blockers':blockers,'promotion_ready':False,'test_evaluated':False}
 
 
 def evaluation_revision(directory, recovery, out):
@@ -565,3 +587,31 @@ def probe_map(features, adapter):
             'static_action_count':len(adapter_mapping(adapter)), 'action_runtime_verified':False,
             'scalar_runtime_verified':False,'extractor_runtime_verified':False,'legal_mask_verified':False,
             'game_launched':False,'promotion_ready':False}
+
+
+def runtime_evidence(report, adapter, features, wrapper, policy, hierarchy):
+    """Bind the operator's synthetic probe report to the exact supplied source bytes."""
+    import re
+    lines = Path(report).read_text().splitlines()
+    revision = lines[lines.index('===== SOURCE REVISION =====')+1] if '===== SOURCE REVISION =====' in lines else ''
+    if not re.fullmatch(r'[0-9a-f]{64}', revision):
+        raise ValueError('missing SHA256 Git revision')
+    paths = {'gym_wrapper.py':wrapper,'roguebot/core/features.py':features,
+             'roguebot/core/policy.py':policy,'roguebot/core/hierarchy.py':hierarchy,
+             'roguebot/adapters/monster_lily_env.py':adapter}
+    hashes = {name:digest(Path(path)) for name,path in paths.items()}
+    for name, value in hashes.items():
+        if [line for line in lines if line.startswith(name+' ')] != [name+' '+value]:
+            raise ValueError('runtime source hash mismatch: '+name)
+    required = ['Action space: Discrete(13)','Map shape: (16, 12, 27)','Map dtype: float32',
+                'Vector shape: (48,)','Vector dtype: float32','Map finite: True','Vector finite: True',
+                'Observation valid: True','All 13 action encodings passed','Manager observation: (23,)',
+                'Manager goals: 6','Map retention: PASS','Callable action_masks: False',
+                'SYNTHETIC RUNTIME COMPATIBILITY: PASS']
+    required += [f'Batch: {n} Output: ({n}, 192) Finite: True' for n in (1,4,16)]
+    required += [name+' '+str([float(i==j) for i in range(6)]) for j,name in enumerate(('EXPLORE','DESCEND','LOOT','GEAR','RECOVER','ALTAR'))]
+    if any(lines.count(line)!=1 for line in required) or lines[-1]!='SYNTHETIC RUNTIME COMPATIBILITY: PASS':
+        raise ValueError('incomplete or inconsistent synthetic runtime report')
+    return {'kind':'operator_report_source_bound','revision':revision,'source_sha256':hashes,
+            'report_sha256':digest(Path(report)),'worker_vector':48,'manager_vector':23,
+            'extractor_output':192,'synthetic_actions':13,'live_verified':False,'legal_mask_verified':False}

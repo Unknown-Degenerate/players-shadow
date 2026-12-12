@@ -23,6 +23,7 @@ def main(argv=None):
     for name in ('features','adapter'): probe.add_argument('--'+name,required=True)
     gate=sub.add_parser('accept-dataset')
     for name in ('dataset','recovery','review','adapter','features'): gate.add_argument('--'+name,required=True)
+    for name in ('evaluation','runtime','wrapper','policy','hierarchy'): gate.add_argument('--'+name)
     for name in ('verify-dataset','baseline'):
         v=sub.add_parser(name); v.add_argument('--dataset',required=True)
     for name in ('train','evaluate','export'): sub.add_parser(name,help='Not implemented')
@@ -49,7 +50,7 @@ def main(argv=None):
     if args.command=='accept-dataset':
         try:
             from .dataset import acceptance
-            report=acceptance(args.dataset,args.recovery,args.review,args.adapter,args.features)
+            report=acceptance(args.dataset,args.recovery,args.review,args.adapter,args.features,args.evaluation,args.runtime,args.wrapper,args.policy,args.hierarchy)
         except (ValueError,OSError,KeyError,TypeError,SyntaxError) as e: print(str(e),file=sys.stderr); return 3
         print(json.dumps(report)); return 0 if report['promotion_ready'] else 3
     if args.command=='recover-dataset':

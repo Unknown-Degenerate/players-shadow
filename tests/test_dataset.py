@@ -176,3 +176,29 @@ class EvaluationRevision(unittest.TestCase):
         self.assertEqual(rows[2],original)
         with self.assertRaises(ValueError):
             remove_evaluation_overlap([row('train','b'),row('test','b')])
+
+class RevisionAcceptanceTests(unittest.TestCase):
+    def test_revision_and_runtime_provenance(self):
+        import tempfile
+        from pathlib import Path
+        from shadow.dataset import acceptance
+        root=Path(__file__).resolve().parents[4]
+        r=root/'reports'; a=root/'evidence'/'adapter-s03-v7'
+        if not (r/'shadow-runtime-v9.txt').exists():
+            self.skipTest('cumulative runtime evidence unavailable')
+        args=(r/'shadow-dataset-s03',r/'shadow-recovered-s03',r/'shadow-reviewed-s03',a/'monster_lily_env.py',a/'features.py',r/'shadow-evaluation-s03-v8',r/'shadow-runtime-v9.txt',a/'gym_wrapper.py',a/'policy.py',a/'hierarchy.py')
+        result=acceptance(*args)
+        self.assertTrue(result['exploratory_raw_training_eligible'])
+        self.assertFalse(result['promotion_ready'])
+        self.assertEqual(sum(result['overlap_groups'].values()),0)
+        self.assertEqual(result['target_masks']['test']['raw'],30)
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)/'report.txt'
+            p.write_text(args[6].read_text().replace('Map finite: True','Map finite: False'))
+            with self.assertRaises(ValueError): acceptance(*args[:6],p,*args[7:])
+            p.write_text(args[7].read_text()+'\n')
+            with self.assertRaises(ValueError): acceptance(*args[:7],p,*args[8:])
+            import shutil
+            e=Path(d)/'evaluation'; shutil.copytree(args[5],e)
+            with (e/'evaluation_labels.jsonl').open('a') as f: f.write('\n')
+            with self.assertRaises(ValueError): acceptance(*args[:5],e,*args[6:])
