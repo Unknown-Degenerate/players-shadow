@@ -60,3 +60,5 @@ S3 revision 3: 44 baseline / 46 updated tests passed. Annotation ingestion and p
 
 ## S3 v10 — Shadow-owned movement contract
 52 baseline / 56 updated tests passed. Added shadow/adapter.py and tests/test_adapter.py because no owned movement dispatcher existed. Preserves 13 upstream IDs, appends four diagonals, gates all movement on gameplay and diagonals on explicit profile verification. Mock dispatch tests only; no live game, no full wrapper integration. Specification v2.3 records proposed 52-vector and historical 48-vector distinction. Integration tests now skip with missing fixture paths; acceptance itself remains fail-closed. No dataset changes, no training, no upstream writes. Next: actual Shadow wrapper/extractor runtime probe, live profile verification, regenerate candidate layer and acceptance.
+
+- S03 v11: Shadow-owned observation assembler and CNN extractor synthetic CPU probe; 59 tests passed. No training or upstream changes. Stable v10 promotion requested, operator execution pending.

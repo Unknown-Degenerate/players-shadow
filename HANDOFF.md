@@ -110,3 +110,6 @@ Baseline suite 43/43; updated suite 44/44. Existing dataset unchanged. `shadow v
 
 ## S3 v10 — Shadow-owned movement contract
 52 baseline / 56 updated tests passed. Added shadow/adapter.py and tests/test_adapter.py because no owned movement dispatcher existed. Preserves 13 upstream IDs, appends four diagonals, gates all movement on gameplay and diagonals on explicit profile verification. Mock dispatch tests only; no live game, no full wrapper integration. Specification v2.3 records proposed 52-vector and historical 48-vector distinction. Integration tests now skip with missing fixture paths; acceptance itself remains fail-closed. No dataset changes, no training, no upstream writes. Next: actual Shadow wrapper/extractor runtime probe, live profile verification, regenerate candidate layer and acceptance.
+
+## S03 v11
+Baseline 56/56; updated 59/59 CPU tests. Added observation assembler and optional torch extractor, justified by separate observation/model responsibilities. Synthetic 52-value and validity tensors, all 17 previous actions, batches 1/4/16 ->192 tested. No live game or Gym wrapper, no historical scalar reconstruction, no candidate regeneration or new acceptance. Next: live profile evidence and candidate/acceptance update. S4 paused. Operator requested stable checkpoint v10; remote promotion not performed here.
