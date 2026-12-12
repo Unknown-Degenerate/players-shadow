@@ -48,3 +48,28 @@ class HistoricalTests(__import__('unittest').TestCase):
         self.assertIsNone(historical_candidate(s,dict(l,split='test')))
         self.assertIsNone(historical_candidate(s,dict(l,annotations=[{'labels':{'canonical_action':None}}])))
         self.assertIsNone(historical_candidate(dict(s,screen_type='MODAL'),l))
+
+class TrainingInputTests(unittest.TestCase):
+    def test_batches(self):
+        from shadow.dataset import batch_indices
+        a=batch_indices(107,64,42)
+        self.assertEqual(a,batch_indices(107,64,42))
+        self.assertNotEqual(a,batch_indices(107,64,42,1))
+        self.assertEqual(sorted(sum(a,[])),list(range(107)))
+    def test_actual_layer(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from shadow.dataset import training_inputs, verify_historical
+        import shutil
+        r=Path(__file__).resolve().parents[4]/'reports'
+        args=[r/n for n in ('shadow-dataset-s03','shadow-recovered-s03','shadow-evaluation-s03-v8','shadow-extract-full/states.jsonl','shadow-historical-s03-v13')]
+        if not all(p.exists() for p in args): self.skipTest('historical integration fixtures unavailable')
+        d=training_inputs(*args)
+        self.assertEqual(set(d['parts']),{'train','validation'})
+        self.assertEqual(len(d['vocab']),36)
+        self.assertEqual(int((d['parts']['validation']['target']<0).sum()),3)
+        for part in d['parts'].values(): self.assertTrue((part['vec'][~part['valid']]==0).all())
+        with TemporaryDirectory() as tmp:
+            dest=Path(tmp)/'layer'; shutil.copytree(args[-1],dest)
+            with (dest/'features.jsonl').open('a') as f: f.write('\n')
+            with self.assertRaises(ValueError): verify_historical(*args[:-1],dest)

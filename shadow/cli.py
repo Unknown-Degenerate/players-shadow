@@ -26,6 +26,9 @@ def main(argv=None):
     for name in ('evaluation','runtime','wrapper','policy','hierarchy'): gate.add_argument('--'+name)
     for name in ('verify-dataset','baseline'):
         v=sub.add_parser(name); v.add_argument('--dataset',required=True)
+    for command in ('verify-historical','training-inputs'):
+        h=sub.add_parser(command)
+        for name in ('dataset','recovery','evaluation','states','historical'): h.add_argument('--'+name,required=True)
     for name in ('train','evaluate','export'): sub.add_parser(name,help='Not implemented')
     args=p.parse_args(argv)
     if args.command in ('segment','map-actions','associate'):
@@ -44,6 +47,17 @@ def main(argv=None):
         try:
             from .dataset import evaluation_revision, probe_map
             report=evaluation_revision(args.dataset,args.recovery,args.out) if args.command=='revise-evaluation' else probe_map(args.features,args.adapter)
+        except ImportError as e: print(str(e),file=sys.stderr); return 4
+        except (ValueError,OSError,KeyError,TypeError) as e: print(str(e),file=sys.stderr); return 3
+        print(json.dumps(report)); return 0
+    if args.command in ('verify-historical','training-inputs'):
+        try:
+            from .dataset import verify_historical, training_inputs
+            inputs=(args.dataset,args.recovery,args.evaluation,args.states,args.historical)
+            if args.command=='verify-historical': report=verify_historical(*inputs)
+            else:
+                d=training_inputs(*inputs)
+                report=dict(d['report'], vocabulary=d['vocab'], normalization={'mean':d['mean'].tolist(),'std':d['std'].tolist(),'count':d['count'].tolist()}, unseen_validation=int((d['parts']['validation']['target']<0).sum()))
         except ImportError as e: print(str(e),file=sys.stderr); return 4
         except (ValueError,OSError,KeyError,TypeError) as e: print(str(e),file=sys.stderr); return 3
         print(json.dumps(report)); return 0

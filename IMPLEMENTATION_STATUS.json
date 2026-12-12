@@ -1,5 +1,5 @@
 {
-  "revision": 23,
+  "revision": 24,
   "S0": {
     "repository_cli": "tested",
     "source_manifest": "tested",
@@ -53,7 +53,7 @@
   "S3": {
     "status": "partial",
     "dataset": "exploratory",
-    "tests_passed": 61,
+    "tests_passed": 63,
     "train": 107,
     "validation": 17,
     "test": 30,
@@ -62,10 +62,10 @@
     "promotion_ready": false,
     "remaining": [
       "independent sessions",
-      "parser accuracy",
-      "historical controls and reviewed mapping",
-      "historical scalar reconstruction",
-      "legal action mask and live verification",
+      "parser and mapping accuracy",
+      "historical control/build/timing evidence",
+      "live wrapper and legal masks",
+      "Futa obstacle recognition",
       "independent reviewer agreement"
     ],
     "dataset_verification": "frozen manifest, payload, labels, support and exact cross-split hashes verified",
@@ -82,11 +82,21 @@
     "shadow_owned_adapter": "17-action movement contract; mock dispatch tested; full runtime and live profile pending",
     "shadow_observation": "synthetic assembler 52 values plus validity; CNN output 192 CPU batches 1/4/16; live wrapper pending",
     "historical_layer": "107 train / 17 validation; 39/10 maps; 27 cardinal candidates; no certified targets or test features",
-    "live_operator_report": "diagonal movement unaffected by monsters; Futa trailing obstacles, glyphs unknown"
+    "live_operator_report": "diagonal movement unaffected by monsters; Futa trailing obstacles, glyphs unknown",
+    "historical_acceptance": "v13 deterministic rebuild and byte comparison passed; promotion blocked"
   },
-  "S4": "authorized exploratory; paused pending owned adapter verification",
+  "S4": {
+    "status": "S4.1 partial; no training",
+    "loader": "verified historical layer, train-only normalization and vocabulary, deterministic indices; 36 classes, 3 unseen validation targets",
+    "remaining": [
+      "duration targets and masks",
+      "class weights",
+      "full acceptance binding and authorization checks",
+      "S4.2 MLP training and checkpoint recovery"
+    ]
+  },
   "S5": "pending",
   "S6": "pending",
   "S7": "pending",
-  "acceptance": "S3 blocked; S4 not started"
+  "acceptance": "S3 promotion blocked; historical integrity passed; no training"
 }

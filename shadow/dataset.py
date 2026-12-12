@@ -662,3 +662,47 @@ def historical_layer(directory, recovery, evaluation, states, out):
         'test_evaluated':False,'promotion_ready':False}
     publish(out,[('features.jsonl',data),('manifest.json',canonical(report)+'\n')])
     return report
+
+
+def verify_historical(directory, recovery, evaluation, states, historical):
+    """Rebuild from pinned inputs; reject any difference, including source drift."""
+    import tempfile
+    historical = Path(historical)
+    with tempfile.TemporaryDirectory() as tmp:
+        expected = Path(tmp)/'historical'
+        report = historical_layer(directory, recovery, evaluation, states, expected)
+        for name in ('manifest.json', 'features.jsonl'):
+            if (historical/name).read_bytes() != (expected/name).read_bytes():
+                raise ValueError('historical layer mismatch: '+name)
+    return dict(report, historical_verified=True, promotion_ready=False)
+
+
+def training_inputs(directory, recovery, evaluation, states, historical):
+    """Verified train/validation arrays; fit vocabulary and scaling on train only."""
+    import numpy as np
+    report = verify_historical(directory,recovery,evaluation,states,historical)
+    rows = [json.loads(s) for s in (Path(historical)/'features.jsonl').read_text().splitlines()]
+    labels = {r['sample_id']:r for r in map(json.loads,(Path(evaluation)/'evaluation_labels.jsonl').read_text().splitlines()) if r['split'] in ('train','validation') and r['raw_target']}
+    if len(rows)!=len(labels) or len({r['sample_id'] for r in rows})!=len(rows):
+        raise ValueError('historical label cardinality mismatch')
+    train = [r for r in rows if r['split']=='train']
+    vocab = sorted({tuple(labels[r['sample_id']]['raw_target']) for r in train})
+    x=np.asarray([r['vec'] for r in train],dtype=np.float64)
+    mask=np.asarray([r['valid'] for r in train],dtype=bool)
+    count=mask.sum(0); mean=np.divide((x*mask).sum(0),count,out=np.zeros(52),where=count>0)
+    std=np.sqrt(np.divide((((x-mean)*mask)**2).sum(0),count,out=np.zeros(52),where=count>0))
+    std[std<1e-8]=1
+    parts={}
+    for part in ('train','validation'):
+        selected=[r for r in rows if r['split']==part]
+        v=np.asarray([r['vec'] for r in selected],dtype=np.float32)
+        m=np.asarray([r['valid'] for r in selected],dtype=bool)
+        targets=[tuple(labels[r['sample_id']]['raw_target']) for r in selected]
+        parts[part]={'ids':[r['sample_id'] for r in selected], 'vec':np.where(m,(v-mean)/std,0).astype('float32'), 'valid':m, 'map':np.asarray([r['map'] for r in selected],dtype=np.uint8), 'map_available':np.asarray([r['map_available'] for r in selected],dtype=bool), 'target':np.asarray([vocab.index(t) if t in vocab else -1 for t in targets],dtype=np.int64)}
+    return {'report':report,'vocab':vocab,'mean':mean,'std':std,'count':count,'parts':parts}
+
+
+def batch_indices(size, batch_size, seed, epoch=0):
+    if size<0 or batch_size<1 or epoch<0: raise ValueError('invalid batch configuration')
+    indices=list(range(size)); random.Random(f'{seed}:{epoch}').shuffle(indices)
+    return [indices[i:i+batch_size] for i in range(0,size,batch_size)]
