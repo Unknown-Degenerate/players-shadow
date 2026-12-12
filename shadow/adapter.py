@@ -35,3 +35,13 @@ def dispatch_movement(controller, action, screen_type, *, diagonal_profile_verif
         return False
     controller.send_key(command[0])
     return True
+
+
+def historical_candidate(sample, label):
+    """Training-only candidate, never a certified target or legal-action mask."""
+    if (label['split'] != 'train' or not label['raw_target'] or
+        sample['screen_type'] != 'GAMEPLAY' or label.get('screen_conflict') or
+        any(a['labels'].get('canonical_action', True) is None for a in label.get('annotations',[]))):
+        return None
+    return {'MOVE_N':0,'MOVE_S':1,'MOVE_W':2,'MOVE_E':3,'MOVE_NW':13,
+            'MOVE_NE':14,'MOVE_SW':15,'MOVE_SE':16,'PICKUP':6,'INVENTORY':8}.get(sample['canonical_action'])

@@ -113,3 +113,6 @@ Baseline suite 43/43; updated suite 44/44. Existing dataset unchanged. `shadow v
 
 ## S03 v11
 Baseline 56/56; updated 59/59 CPU tests. Added observation assembler and optional torch extractor, justified by separate observation/model responsibilities. Synthetic 52-value and validity tensors, all 17 previous actions, batches 1/4/16 ->192 tested. No live game or Gym wrapper, no historical scalar reconstruction, no candidate regeneration or new acceptance. Next: live profile evidence and candidate/acceptance update. S4 paused. Operator requested stable checkpoint v10; remote promotion not performed here.
+
+## S03 v12
+Historical layer implemented in existing observation, adapter and dataset modules. 107 train / 17 validation feature rows, 39/10 maps available, 27 training adapter candidates (all cardinal), no certified targets. Test features not generated. Operator reports v11 local tests pass and Futa trailing obstacles; glyphs unverified. v2.4 addendum; training extra in existing pyproject. Next: acceptance gate for historical layer and S4.1 verified loader; no training yet. Reproduce using historical_layer(dataset,recovery,evaluation,states,out) with archive reports paths. No upstream writes.

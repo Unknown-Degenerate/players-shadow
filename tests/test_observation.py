@@ -29,3 +29,22 @@ class ObservationTests(unittest.TestCase):
                 y=model(x)
                 self.assertEqual(tuple(y.shape),(n,192))
                 self.assertTrue(torch.isfinite(y).all())
+
+
+class HistoricalTests(__import__('unittest').TestCase):
+    def test_missing_and_ambiguous(self):
+        from shadow.observation import historical_observation
+        r={'state':{'vitals':{'hp':None,'hp_max':30,'level':1},'grid':None},'evidence':{'screen_type':'GAMEPLAY'}}
+        o=historical_observation(r)
+        self.assertFalse(o['map_available']); self.assertFalse(o['valid'][0]); self.assertTrue(o['valid'][1]); self.assertFalse(o['valid'][28:].any())
+        r['state']['grid']={'w':27,'h':12,'cells':[{'ch':'?'}]*324}
+        o=historical_observation(r)
+        self.assertTrue(o['map_available']); self.assertTrue(o['map'][10].all()); self.assertFalse(o['valid'][16])
+    def test_candidate_only(self):
+        from shadow.adapter import historical_candidate
+        s={'screen_type':'GAMEPLAY','canonical_action':'MOVE_NW'}
+        l={'split':'train','raw_target':['GAMEPLAY','y']}
+        self.assertEqual(historical_candidate(s,l),13)
+        self.assertIsNone(historical_candidate(s,dict(l,split='test')))
+        self.assertIsNone(historical_candidate(s,dict(l,annotations=[{'labels':{'canonical_action':None}}])))
+        self.assertIsNone(historical_candidate(dict(s,screen_type='MODAL'),l))

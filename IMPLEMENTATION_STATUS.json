@@ -1,5 +1,5 @@
 {
-  "revision": 22,
+  "revision": 23,
   "S0": {
     "repository_cli": "tested",
     "source_manifest": "tested",
@@ -53,7 +53,7 @@
   "S3": {
     "status": "partial",
     "dataset": "exploratory",
-    "tests_passed": 59,
+    "tests_passed": 61,
     "train": 107,
     "validation": 17,
     "test": 30,
@@ -80,7 +80,9 @@
     "evaluation_revision": "107/17/30 targets; three validation targets removed; original frozen",
     "map_probe": "synthetic pure feature runtime passed; full runtime pending",
     "shadow_owned_adapter": "17-action movement contract; mock dispatch tested; full runtime and live profile pending",
-    "shadow_observation": "synthetic assembler 52 values plus validity; CNN output 192 CPU batches 1/4/16; live wrapper pending"
+    "shadow_observation": "synthetic assembler 52 values plus validity; CNN output 192 CPU batches 1/4/16; live wrapper pending",
+    "historical_layer": "107 train / 17 validation; 39/10 maps; 27 cardinal candidates; no certified targets or test features",
+    "live_operator_report": "diagonal movement unaffected by monsters; Futa trailing obstacles, glyphs unknown"
   },
   "S4": "authorized exploratory; paused pending owned adapter verification",
   "S5": "pending",

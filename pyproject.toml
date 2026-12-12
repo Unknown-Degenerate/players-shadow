@@ -11,3 +11,4 @@ include = ["shadow*"]
 
 [project.optional-dependencies]
 perception = ["opencv-python==4.13.0.92", "numpy==2.3.5", "pytesseract==0.3.13"]
+training = ["numpy==2.3.5", "torch>=2.10,<3"]

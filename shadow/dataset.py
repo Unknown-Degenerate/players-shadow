@@ -615,3 +615,50 @@ def runtime_evidence(report, adapter, features, wrapper, policy, hierarchy):
     return {'kind':'operator_report_source_bound','revision':revision,'source_sha256':hashes,
             'report_sha256':digest(Path(report)),'worker_vector':48,'manager_vector':23,
             'extractor_output':192,'synthetic_actions':13,'live_verified':False,'legal_mask_verified':False}
+
+
+def historical_layer(directory, recovery, evaluation, states, out):
+    """Publish train/validation features only, with immutable source bindings."""
+    import tempfile
+    from .observation import historical_observation
+    from .adapter import historical_candidate
+    manifest, samples, _ = verify_dataset(directory)
+    evaluation, states = Path(evaluation), Path(states)
+    with tempfile.TemporaryDirectory() as tmp:
+        expected = Path(tmp)/'revision'
+        revision = evaluation_revision(directory,recovery,expected)
+        for name in ('manifest.json','evaluation_labels.jsonl'):
+            if (expected/name).read_bytes() != (evaluation/name).read_bytes():
+                raise ValueError('evaluation revision mismatch')
+    if digest(states)!=manifest['input_hashes']['states.jsonl']:
+        raise ValueError('states hash mismatch')
+    records = [json.loads(s) for s in states.read_text().splitlines()]
+    labels = [json.loads(s) for s in (evaluation/'evaluation_labels.jsonl').read_text().splitlines()]
+    result=[]
+    for sample,label in zip(samples,labels):
+        if label['split'] not in ('train','validation') or not label['raw_target']:
+            continue
+        ref=sample['state_ref']
+        if not isinstance(ref,str) or not ref.startswith('states.jsonl#'):
+            raise ValueError('missing state reference')
+        index=int(ref.split('#')[1])
+        if not 0<=index<len(records): raise ValueError('invalid state reference')
+        record=records[index]; e=record['evidence']
+        if any(e[k]!=sample[k] for k in ('session_id','frame','frame_sha256','screen_type')):
+            raise ValueError('state identity mismatch')
+        obs=historical_observation(record)
+        result.append({'sample_id':sample['sample_id'],'split':label['split'],
+            'map_available':obs['map_available'],'map':obs['map'].astype('uint8').tolist(),
+            'vec':obs['vec'].tolist(),'valid':obs['valid'].tolist(),
+            'adapter_candidate_id':historical_candidate(sample,label),'adapter_target':None})
+    data=jsonl(result)
+    report={'schema':'shadow/historical/1','dataset_id':manifest['dataset_id'],
+        'revision_id':revision['revision_id'],'states_sha256':digest(states),
+        'source_hashes':{n:digest(Path(__file__).parent/n) for n in ('dataset.py','observation.py','adapter.py')},
+        'features_sha256':hashlib.sha256(data.encode()).hexdigest(),
+        'counts':dict(Counter(r['split'] for r in result)),
+        'map_available':dict(Counter(r['split'] for r in result if r['map_available'])),
+        'candidate_support':dict(Counter(str(r['adapter_candidate_id']) for r in result if r['adapter_candidate_id'] is not None)),
+        'test_evaluated':False,'promotion_ready':False}
+    publish(out,[('features.jsonl',data),('manifest.json',canonical(report)+'\n')])
+    return report
