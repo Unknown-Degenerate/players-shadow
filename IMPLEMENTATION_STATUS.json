@@ -1,5 +1,5 @@
 {
-  "revision": 20,
+  "revision": 21,
   "S0": {
     "repository_cli": "tested",
     "source_manifest": "tested",
@@ -53,7 +53,7 @@
   "S3": {
     "status": "partial",
     "dataset": "exploratory",
-    "tests_passed": 52,
+    "tests_passed": 56,
     "train": 107,
     "validation": 17,
     "test": 30,
@@ -78,9 +78,10 @@
     "adapter_mapping": "13 static IDs; operator synthetic runtime source-bound; historical profile unverified",
     "acceptance_gate": "v9: revised layer recomputed, operator runtime report source-bound; exploratory raw eligible; promotion blocked",
     "evaluation_revision": "107/17/30 targets; three validation targets removed; original frozen",
-    "map_probe": "synthetic pure feature runtime passed; full runtime pending"
+    "map_probe": "synthetic pure feature runtime passed; full runtime pending",
+    "shadow_owned_adapter": "17-action movement contract; mock dispatch tested; full runtime and live profile pending"
   },
-  "S4": "pending",
+  "S4": "authorized exploratory; paused pending owned adapter verification",
   "S5": "pending",
   "S6": "pending",
   "S7": "pending",

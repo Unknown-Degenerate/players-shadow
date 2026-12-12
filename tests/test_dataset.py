@@ -153,6 +153,8 @@ class AcceptanceTests(unittest.TestCase):
         if not (r/'shadow-recovered-s03').exists() or not a.exists():
             self.skipTest('cumulative integration fixtures unavailable')
         args=(r/'shadow-dataset-s03',r/'shadow-recovered-s03',r/'shadow-reviewed-s03',a/'monster_lily_env.py',a/'features.py')
+        missing=[str(p) for p in args if not p.exists()]
+        if missing: self.skipTest('missing integration fixtures: '+', '.join(missing))
         result=acceptance(*args)
         self.assertEqual(result['static_map_shape'],[16,12,27])
         self.assertEqual(result['overlap_groups']['validation_test'],1)
@@ -187,6 +189,8 @@ class RevisionAcceptanceTests(unittest.TestCase):
         if not (r/'shadow-runtime-v9.txt').exists():
             self.skipTest('cumulative runtime evidence unavailable')
         args=(r/'shadow-dataset-s03',r/'shadow-recovered-s03',r/'shadow-reviewed-s03',a/'monster_lily_env.py',a/'features.py',r/'shadow-evaluation-s03-v8',r/'shadow-runtime-v9.txt',a/'gym_wrapper.py',a/'policy.py',a/'hierarchy.py')
+        missing=[str(p) for p in args if not p.exists()]
+        if missing: self.skipTest('missing integration fixtures: '+', '.join(missing))
         result=acceptance(*args)
         self.assertTrue(result['exploratory_raw_training_eligible'])
         self.assertFalse(result['promotion_ready'])

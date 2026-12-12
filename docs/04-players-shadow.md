@@ -1,4 +1,4 @@
-# Player's Shadow — normative implementation specification v2.2
+# Player's Shadow — normative implementation specification v2.3
 Status: normative specification revised at S03 v7; 4,896 frames extracted according to the operator report. Adapter interface inspected statically; runtime compatibility and S3 acceptance remain pending. Audience: autonomous coding and training agents. MUST means acceptance requirement; initial numerical defaults are hypotheses, not measured results.
 
 ## 0. Mission and boundaries
@@ -84,3 +84,7 @@ players-shadow/ shadow/{cli,ingest,align,perception,labels,dataset,model,train,e
 schemas/ tests/{fixtures,unit,integration}/ configs/ docs/ pyproject.toml
 ```
 `python -m shadow audit --sessions PATH --out PATH`; `extract --sessions PATH --knowledge PATH --adapter PATH --out PATH`; `review --dataset PATH`; `split --dataset PATH --seed 42`; `train --dataset PATH --config PATH`; `evaluate --checkpoint PATH --dataset PATH`; `export --checkpoint PATH --out PATH`. Each supports --help, structured logs, bounded workers, dry-run where applicable. Exit 0 success, 2 invalid input, 3 failed validation, 4 unavailable dependency, 5 training failure. Never assume these commands already exist. Unit tests synthetic press/release, missing files, duplicate IDs, malformed JSON, stale timing, menu ambiguity, no leakage, masked loss, checkpoint resume. Integration: 20–50 real frames then full recording audit (4,896 frames in the current extraction), extraction, review, split, baseline, training. Deliver source, tests, pinned dependencies, commands, audit and metrics; stop with explicit blocker if raw sessions or adapter missing.
+
+## Shadow-owned action contract (v2.3)
+
+Yuri-a-matic is read-only. `shadow.adapter` preserves upstream IDs 0–12 and appends 13 UP_LEFT (y), 14 UP_RIGHT (u), 15 DOWN_LEFT (b), 16 DOWN_RIGHT (n). The proposed worker vector is 52 (28 + 17 + 6 + 1); the 48-value upstream runtime evidence above remains historical. Diagonal dispatch is disabled unless the current profile is explicitly verified, and all movement dispatch is gameplay-only. Displacements are proposals, not observed movement. This module is a movement contract, not a full game executor. Runtime wrapper/extractor integration, live controls, candidate regeneration and acceptance for the new contract remain pending; no training or promotion authorized by the old report. Existing frozen labels and checkpoints remain unchanged.
