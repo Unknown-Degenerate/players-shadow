@@ -1,32 +1,85 @@
-# Player’s Shadow • Revision 25
+# Player’s Shadow
 
-Install on Linux X11 from the source root. Existing .venv, sessions/ and labels.jsonl can be reused.
+A philosophical zombie for the roguelike *Monster Lily*: it learns to act like its player by looking at the screen, with no idea what any of it means.
+This is mostly an **image classification** project. It records gameplay, turns key presses and screenshots into labelled examples, and feeds them to machine learning. `shadow.sh` is the single launcher.
 
-```bash
+In philosophy, a *philosophical zombie* behaves like a person but has no inner experience. The Shadow is a very small one: it compares a new screenshot with screenshots it has seen and answers as the player did. It does not know what a monster, an altar or death is.
+
+## 1. Quick start
+
+Linux with X11. Run from the project root.
+
+```
 sudo apt install rustc python3-venv python3-tk xdotool
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install -r requirements.txt
-bash shadow.sh
+python -m pip install -r requirements.txt jsonschema==4.26.0
+bash shadow.sh                     # menu
+bash shadow.sh both                # record until F12, then label the screens
+bash shadow.sh train               # fit the Rust classifiers and refresh suggestions
 ```
 
-Rust 1.62 or newer is required for classifier commands. No Cargo downloads. The launcher builds the local executable on first use. Screen and intent labeling also work manually without Rust.
+| Command | What it does |
+|---|---|
+| `both` / `record` | Records gameplay, with / without opening the labeler afterwards. |
+| `label` / `all` | Labels screen types: newest unfinished session / browse and correct all. |
+| `intent` | Labels player intent on reviewed gameplay frames. |
+| `actions` | Corrects movement labels by hand. |
+| `train` | Trains the screen and intent classifiers, then writes suggestions. |
+| `suggest` / `review` | Refreshes suggestions / shows only the uncertain ones. |
+| `offline [model.npz] [frame.png]` | Predicts a move for a saved frame. Sends no keys. |
+| `observe [model.npz] [steps]` | Predicts on the live game. Sends no keys. |
+| `play [model.npz] [steps]` | Sends movement keys to the game (default 10 steps). Supervise it. |
 
-| Menu | Direct command | Purpose |
-|---|---|---|
-| 1 | bash shadow.sh both | Record until F12 and open screen labeling |
-| 2 | bash shadow.sh record | Record only |
-| 3 | bash shadow.sh label | Default screen pass, newest unfinished recording |
-| 4 | bash shadow.sh all | Browse and correct screen labels |
-| 5 | bash shadow.sh intent | Only reviewed gameplay frames missing intent |
-| 6 | bash shadow.sh train | Fit both Rust classifiers from your labels and refresh suggestions |
-| 7 | bash shadow.sh review | Refresh and show only uncertain suggestions across sessions |
-| 8 | bash shadow.sh suggest | Refresh suggestions without training |
-| 9 | bash shadow.sh actions | Original manual movement correction interface |
+Options (environment variables): `SHADOW_MARGIN` (review threshold, default 0.25), `SHADOW_MODEL` (movement model for `observe`, `play`, `offline`).
 
-Press a number to save immediately and advance. Left revisits the previous frame. Right skips without saving. Unknown completes review but is excluded from Rust training. Use `python -m shadow.annotate_frames --mode intent --all` to revisit saved intents. Movement training still requires movement judgments from option 9.
+Pipeline: `record` -> `label` / `intent` -> `train` -> `review` -> back to `train`. Movement has its own step:
 
-| Key | Screen | Gameplay intent |
+```
+python -m shadow train --sessions sessions --annotations labels.jsonl --reviewer player --out player-02.npz
+```
+
+Model files for movement are never overwritten, so pick a new name each time.
+
+## 2. How the Shadow works
+
+```
+ game window (X11)
+        |  mss screenshot, taken before each key press
+ scripts/record_shadow.py          PNG frame + key, press / release times
+        |  sessions/<id>/frames, actions.jsonl
+ shadow.annotate_frames            a human says: what screen, what intent, which move
+        |  labels.jsonl
+   +----+------------------------------+
+   |                                   |
+ scripts/labeler.rs (Rust)          shadow/bot.py (Python)
+ screen + intent classifiers        movement classifier
+   |                                   |
+ suggestions.jsonl -> review        play: xdotool, movement keys only
+```
+
+### The three classifiers
+
+| Task | Input | Method | Classes |
+|---|---|---|---|
+| Screen | 48x27 grayscale | Nearest class average (Rust) | Gameplay, Inventory, Modal, Yes/no prompt, Death, Press any key, Unknown, Menu, Map |
+| Intent | 48x27 grayscale + recorded key | Nearest class average (Rust) | Explore, Descend, Loot, Gear, Recover, Altar, Unknown |
+| Movement | 32x18 colour view + enlarged centre crop (7,776 values) | 3 nearest neighbours, distance-weighted (NumPy) | 8 directions, or abstain |
+
+All run on CPU. None is a neural network. `Unknown` labels are never used to train the Rust classifiers.
+
+### When it gives up
+* **Movement** abstains if the winning vote share is below 0.6, the nearest example is farther than 0.45, the frame is blank, or the nearest example is a non-gameplay screen.
+* **Live play** also stops when the game window loses focus, the picture barely changes several steps in a row, or the step limit is reached.
+* **Suggestions** are flagged for review on a close vote (margin < 0.25), an unfamiliar image or key, or fewer than 5 examples of the class. The margin is not a probability.
+
+Suggestions are never saved as human judgments. Only your own labels train the models.
+
+## 3. Labelling
+
+Press a number to save and advance. `Left` goes back, `Right` skips.
+
+| Key | Screen | Intent |
 |---|---|---|
 | 1 | Gameplay | Explore |
 | 2 | Inventory | Descend |
@@ -35,88 +88,60 @@ Press a number to save immediately and advance. Left revisits the previous frame
 | 5 | Death | Recover |
 | 6 | Press any key | Altar |
 | 7 | Unknown | Unknown |
-| 8 | Menu | — |
-| 9 | Map | — |
+| 8 | Menu | |
+| 9 | Map | |
 
-## Human review
+## 4. The data so far
 
-Option 7 regenerates suggestions.jsonl for pending frames. It excludes completed judgments, sorts flagged cases by smallest margin first and displays the appropriate shortcuts and reason. Saving updates labels.jsonl. The suggestions file is a snapshot, refreshed on the next run. No prediction is saved as a human judgment. Screen decisions gate intent suggestions. If a gameplay screen is corrected to a different type, the UI asks before clearing incompatible movement or intent labels.
+`labels.jsonl` holds 2,843 judgments by the reviewer `player`, over two recorded sessions.
 
-The Rust classifier learns a mean visual descriptor for each class from 48×27 luminance images. Intent features also include the recorded key. The margin is the gap between the two closest squared distances divided by the second distance. This is not a probability. The default review rules are a margin below 0.25, a distance above 1.5 times the class RMS radius (with a small numerical floor), or fewer than five examples of the suggested class. Increase the margin threshold to flag more cases.
+| Screen | Frames | | Intent | Frames |
+|---|---|---|---|---|
+| Gameplay | 2,467 | | Explore | 2,053 |
+| Modal | 184 | | Loot | 304 |
+| Inventory | 130 | | Descend | 46 |
+| Yes/no prompt | 43 | | Recover | 43 |
+| Map | 16 | | Altar | 17 |
+| Death | 2 | | Unknown | 4 |
+| Press any key | 1 | | Gear | 0 |
 
-```bash
-SHADOW_MARGIN=0.40 bash shadow.sh review
+The classes are very uneven. Rare screens and intents will be predicted badly, and `Gear` cannot be predicted at all until it has examples.
+
+**Movement is the weak spot.** Only 29 frames in `labels.jsonl` carry a movement label. `player-01.npz` was trained on 77 frames, 62 of them "abstain".
+
+The saved evaluation (`validation.npz`, provisional labels, 39 training and 26 validation frames) got 5 of 26 right: **19%**, against 15% for always guessing the most common class. The pipeline works; the movement model does not play yet.
+
+## 5. Troubleshooting
+
+* **Try it without the game.** `python -m shadow predict --model pilot.npz --frame examples/*/frames/00000002.png` should answer `MOVE_S`. This is a training example, so it only checks the setup.
+* **`bash shadow.sh offline` picks another model.** It uses `player-01.npz` if present. Pass `pilot.npz` to use the pilot.
+* **Import errors in tests or `audit`.** `jsonschema` is listed in `pyproject.toml` but not in `requirements.txt`. The labeler and several tests also need `python3-tk`.
+* **"Another labeler is using this file".** Use one labeler at a time.
+* **A session is skipped.** A forced stop can leave a `.recording` marker. Delete it only after confirming the recorder has stopped.
+* **"label non-gameplay frames before enabling input".** `play` requires abstain examples in the model.
+* **Diagonals.** Disabled in `play` unless you run `python -m shadow play` with `--diagonals`, after checking the game controls.
+
+## 6. Layout
+
+```
+shadow.sh  requirements.txt  pyproject.toml  README.md  IMPLEMENTATION_STATUS.json
+scripts/    record_shadow.py (recorder), labeler.rs (Rust classifiers)
+shadow/     annotate_frames.py (labeling GUI), labeler.py (Rust bridge), bot.py (movement model)
+            frames.py, cli.py, dataset.py, audit.py, extract.py, adapter.py ...
+            starter-screen.bin, starter-intent.bin
+models/     screen.bin, intent.bin, compiled labeler
+sessions/   your recordings (keep together with labels.jsonl)
+examples/   110 frames of one historical recording
+docs/       specification (04-players-shadow.md) and technical references
+tests/      unit tests:  python -m unittest discover -s tests
+*.npz       movement models (pilot, player-01, validation)
 ```
 
-These are exploratory rules. A single image and key can be ambiguous. Classes absent from training cannot be predicted. The screen starter uses 96 provisional examples across five classes, and the intent starter uses three earlier judgments covering Loot and Explore. All starter intent guesses require review. No independent accuracy target has been verified. The starter files live under shadow/. Training with at least two known classes per task writes models/screen.bin or models/intent.bin. A task with insufficient labels keeps its previous model. Neither classifier changes the gameplay model.
+## 7. Known gaps
 
-## Earlier revision notes
-
-The menu and shortcuts above supersede previous instructions. The older combined movement editor is now option 9.
-
-# Player’s Shadow • Revision 24
-
-After the Linux X11 setup below, run `bash shadow.sh`. Press Enter for recording followed by labeling, or select another menu option. You can also run these commands directly.
-
-| Command | Result |
-|---|---|
-| `bash shadow.sh both` | Click the game, play, then press F12 to open labeling |
-| `bash shadow.sh record` | Record only |
-| `bash shadow.sh label` | Resume the newest unfinished session |
-| `bash shadow.sh all` | Revisit saved labels across all sessions |
-
-Each run creates its own folder under `sessions/` beside the launcher. Names contain a timestamp and unique ID. Labels stay in the shared `labels.jsonl` beside the launcher for training. Keep that file and the session folders together when updating. Existing recordings under sessions/ still work. Use one labeler at a time.
-
-Automatic selection uses the most recently updated actions log with unreviewed frames for the current reviewer. It skips empty and active sessions. Skipping a frame leaves it pending. Save an Unknown screen judgment to finish an unusable frame. After the last judgment the window closes. Run label again to work on the next recording. A forced termination can leave a .recording marker. Only remove it after confirming that recorder has stopped.
-
-## Visual model from revision 23
-
-This experimental movement bot learns from pre-press screenshots and action labels.
-It runs on CPU. The supplied pilot understands four cardinal directions and abstention.
-It does not manage combat, inventory, stairs, death or resets. Supervise any live trial.
-
-## Install on Linux Mint or Debian using X11
-
-Run commands from the extracted source root. Use a separate environment for Python packages.
-
-```bash
-sudo apt install python3-venv python3-tk xdotool
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-python -m shadow predict --model pilot.npz --frame examples/*/frames/00000002.png
-```
-
-The expected result is MOVE_S. This is a training example. To try a new session, start Monster Lily in a visible window with the usual UI scale. Select the game window when the crosshair appears. Keep it unobscured. The first command only observes.
-
-```bash
-python -m shadow play --window "$(xdotool selectwindow)" --model pilot.npz --steps 10
-python -m shadow play --window "$(xdotool selectwindow)" --model pilot.npz --steps 10 --execute
-```
-
-The second command sends movement keys after a three-second delay. Switch focus away to stop, or press Ctrl+C in the terminal. It stops on abstention, focus loss, repeated nearly identical frames or its step limit. X11 targeted key delivery depends on the game. The visual screen check can miss dialogs. Only run in gameplay. Diagonal input requires a retrained model and explicit `--diagonals` after confirming the controls.
-
-## Record, label and train
-
-```bash
-python scripts/record_shadow.py --window "$(xdotool selectwindow)" --output sessions --fps 30
-python -m shadow.annotate_frames --sessions sessions --out labels.jsonl --reviewer player
-python -m shadow train --sessions sessions --annotations labels.jsonl --reviewer player --out player-01.npz
-python -m shadow play --window "$(xdotool selectwindow)" --model player-01.npz --steps 10
-```
-
-1. Press F12 to end each recording. Use separate runs with varied maps and include menus. Each press saves the latest pre-press frame, not every repeated step during a held key. The recorder reports missed samples. Keep the original actions, PNGs and frame index together.
-2. Press **a** to accept a visible recorded movement as gameplay and advance. To correct the direction press **h j k l** or **y u b n**, then Enter. For menus, prompts and death select the appropriate non-gameplay category and save. Skip ambiguous frames. Saved judgments resume automatically. Use one writer per labels file. The optional --dataset flag retains the old S3 review workflow.
-3. Use at least two different movement classes and include negative examples for live mode. Non-gameplay examples teach abstention. Unknown screens, rejected actions, missing movements and intent-only labels do not teach movement. Model files are never overwritten. Choose a fresh filename after adding examples.
-4. To check generalization, add `--validation-session SESSION_DIRECTORY_NAME` to training with an independent session. For one session use `--validation-start N` with a 32-action gap. Exact PNG matches are excluded from training across splits. Similar consecutive frames can remain correlated. Keep a separate untouched test session. Inspect accuracy, support and abstentions against the majority baseline before enabling input.
-
-## Included pilot evidence
-
-The examples directory contains the first 110 available PNGs and matching events from one historical recording. The original log referenced 4,896 presses. Missing images were not reconstructed. The pilot labels are provisional visual screen classifications paired with logged keys. They are separate from historical human review and the frozen S3 dataset. To correct them, copy pilot.jsonl and open the copy using --sessions examples and --reviewer provisional-visual-plus-key.
-
-```bash
-python -m shadow train --sessions examples --annotations pilot.jsonl --validation-start 79 --out replay-check.npz
-python -m unittest discover -s tests
-```
-
-
+* Nearest-example classifiers memorise what screens look like. A new map, UI scale or window size may confuse them.
+* Consecutive frames are very similar, and two sessions are not enough to measure generalisation. Keep a separate, untouched test session.
+* The recorder saves only allowlisted keys, so a recording is not a complete history of play.
+* No combat, inventory, stairs, death or reset handling: the Shadow only moves.
+* The larger design in `docs/` (neural policy, duration prediction, promotion gates) is mostly not built. `evaluate` and `export` are not implemented.
+* `screen.bin` and `intent.bin` have no recorded accuracy on independent data.
