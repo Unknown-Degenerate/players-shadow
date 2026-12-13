@@ -61,6 +61,7 @@ test_bot() {
         echo "Focus the selected game window within three seconds."
         sleep 3
     fi
+    if [[ ${SHADOW_INVENTORY:-} == 1 && -f models/inventory.npz ]]; then flags+=(--inventory models/inventory.npz); fi
     "$python_bin" -m shadow play --model "$model" --window "$window" --steps "$steps" --interval 0.4 "${flags[@]}"
 }
 
@@ -86,6 +87,8 @@ MENU
 11) Observe the game without sending keys
 12) Let the bot play for up to 10 steps
 13) Test a prediction on a saved frame
+14) Label in the browser
+15) Train the inventory model
 
  0) Quit
 MENU
@@ -112,6 +115,8 @@ case "${mode:-1}" in
     11|observe) test_bot observe "${2:-}" "${3:-}" ;;
     12|play) test_bot play "${2:-}" "${3:-}" ;;
     13|offline) test_bot offline "${2:-}" "${3:-}" ;;
+    14|web) "$python_bin" -m shadow.webui ;;
+    15|inventory) "$python_bin" -m shadow.inventory train ;;
     0|quit) exit 0 ;;
     -h|--help|help) menu
         echo 'Usage: bash shadow.sh observe|play [MODEL.npz] [STEPS]'

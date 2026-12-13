@@ -42,6 +42,8 @@ def main(argv=None):
     play.add_argument('--interval',type=float,default=.4)
     play.add_argument('--execute',action='store_true')
     play.add_argument('--diagonals',action='store_true')
+    play.add_argument('--inventory',help='inventory model; enables inventory handling')
+    play.add_argument('--allow-use',action='store_true',help='let inventory handling use items')
     for name in ('evaluate','export'): sub.add_parser(name,help='Not implemented')
     sub.add_parser('probe-adapter', help='Check Shadow movement offline without sending input')
     args=p.parse_args(argv)
@@ -57,7 +59,8 @@ def main(argv=None):
             else:
                 if not 1<=args.steps<=1000 or not .12<=args.interval<=30:
                     p.error('steps must be 1..1000 and interval 0.12..30 seconds')
-                report=bot.play(bot.load(args.model),args.window,args.steps,args.execute,args.diagonals,args.interval)
+                report=bot.play(bot.load(args.model),args.window,args.steps,args.execute,args.diagonals,args.interval,
+                    __import__('shadow.inventory').inventory.load(args.inventory) if args.inventory else None,args.allow_use)
         except ImportError as e: print(str(e),file=sys.stderr); return 4
         except (OSError,ValueError,KeyError,TypeError,subprocess.SubprocessError) as e:
             print(str(e),file=sys.stderr); return 3
