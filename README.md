@@ -120,3 +120,9 @@ python -m unittest discover -s tests
 ```
 
 
+
+## Browser labeler and inventory
+
+- `bash shadow.sh web` opens a local labeler at http://127.0.0.1:8765 (no tkinter needed). Shift+arrows selects a range, `1`-`9` sets the screen, `q`-`u` the intent, `m` accepts the recorded movement key, `z` undoes.
+- `bash shadow.sh inventory` trains `models/inventory.npz` from inventory frames and the keys pressed on them, then prints a leave-one-session-out score.
+- `SHADOW_INVENTORY=1 bash shadow.sh observe` adds inventory handling. It is experimental. Using items needs `--allow-use`; drop is never sent.

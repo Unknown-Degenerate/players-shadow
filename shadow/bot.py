@@ -91,7 +91,7 @@ def predict(model,v,threshold=.6,max_distance=.45):
     return dict(action=action,proposal=proposed,vote_share=round(share,4),distance=round(distance,4))
 
 
-def play(model,window,steps,execute,diagonals,interval):
+def play(model,window,steps,execute,diagonals,interval,inventory_model=None,allow_use=False):
     import subprocess,time,mss
     from .adapter import dispatch_movement
     wid=str(int(str(window),0))
@@ -104,8 +104,10 @@ def play(model,window,steps,execute,diagonals,interval):
             if run('getactivewindow')!=wid:
                 raise ValueError('focus lost')
             run('key','--window',wid,'--delay','60',key)
+    from . import inventory
     previous=None
     repeats=0
+    menu_keys=0
     if execute:
         print('Movement enabled. Focus the selected game window within 3 seconds. Ctrl+C stops.',flush=True)
         time.sleep(3)
@@ -115,7 +117,25 @@ def play(model,window,steps,execute,diagonals,interval):
                 return dict(stop='window inactive',steps=i)
             g=dict(v.split('=',1) for v in run('getwindowgeometry','--shell',wid).splitlines() if '=' in v)
             raw=screen.grab(dict(zip(('left','top','width','height'),[int(g[k]) for k in ('X','Y','WIDTH','HEIGHT')])))
-            v=features(Image.frombytes('RGB',raw.size,raw.rgb))
+            shot=Image.frombytes('RGB',raw.size,raw.rgb)
+            if inventory_model is not None:
+                iv=inventory.features(shot)
+                found=inventory.predict(inventory_model,iv)
+                if found['inventory']:
+                    key=inventory.decide(found,allow_use)
+                    menu_keys+=1
+                    if menu_keys>8: key='Escape'  # do not wander in menus
+                    print(json.dumps(dict(found,send=key)),flush=True)
+                    same=previous is not None and previous.shape==iv.shape and np.linalg.norm(previous-iv)<.002
+                    repeats=repeats+1 if same else 0
+                    previous=iv
+                    if key is None or repeats>=3:
+                        return dict(stop='inventory: unsure or unchanged',steps=i)
+                    if execute: Controller().send_key(key)
+                    time.sleep(interval)
+                    continue
+                menu_keys=0
+            v=features(shot)
             result=predict(model,v)
             # An independent nearest screen example can veto a movement vote.
             nearest=int(np.argmin(np.linalg.norm(model[0]-v,axis=1)))
@@ -123,7 +143,7 @@ def play(model,window,steps,execute,diagonals,interval):
             if screen_type!='GAMEPLAY':
                 result['action']=STOP
             print(json.dumps(result),flush=True)
-            repeats=repeats+1 if previous is not None and np.linalg.norm(previous-v)<.015 else 0
+            repeats=repeats+1 if previous is not None and previous.shape==v.shape and np.linalg.norm(previous-v)<.015 else 0
             previous=v
             if repeats>=3 or result['action']==STOP:
                 return dict(stop='unchanged' if repeats>=3 else 'abstained',steps=i)

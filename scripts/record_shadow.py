@@ -29,7 +29,7 @@ def writer():
   except OSError as exc:
    failures.append(str(exc)); print('Frame write failed:',exc,flush=True)
 lock=threading.Lock(); stop=threading.Event(); latest=None; active={}; seq=0
-allowed=set('hjklyubnt.rigxm?pv o1234567890')|{'enter','esc','up','down','left','right','space','tab','backspace'}
+allowed=set('abcdefghijklmnopqrstuvwxyz.?+ 1234567890')|{'enter','esc','up','down','left','right','space','tab','backspace'}
 def command(*args): return subprocess.check_output(args,timeout=1,text=True,stderr=subprocess.DEVNULL).strip()
 def focused():
  try: return command('xdotool','getactivewindow')==wid
