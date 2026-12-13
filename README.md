@@ -10,13 +10,13 @@ In philosophy, a *philosophical zombie* behaves like a person but has no inner e
 Linux with X11. Run from the project root.
 
 ```
-sudo apt install rustc python3-venv python3-tk xdotool
+sudo apt install python3-venv python3-tk xdotool
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt jsonschema==4.26.0
 bash shadow.sh                     # menu
 bash shadow.sh both                # record until F12, then label the screens
-bash shadow.sh train               # fit the Rust classifiers and refresh suggestions
+bash shadow.sh train               # train the neural classifiers and refresh suggestions
 ```
 
 | Command | What it does |
@@ -25,7 +25,7 @@ bash shadow.sh train               # fit the Rust classifiers and refresh sugges
 | `label` / `all` | Labels screen types: newest unfinished session / browse and correct all. |
 | `intent` | Labels player intent on reviewed gameplay frames. |
 | `actions` | Corrects movement labels by hand. |
-| `train` | Trains the screen and intent classifiers, then writes suggestions. |
+| `train` | Trains the screen and intent networks, then writes suggestions. |
 | `suggest` / `review` | Refreshes suggestions / shows only the uncertain ones. |
 | `offline [model.npz] [frame.png]` | Predicts a move for a saved frame. Sends no keys. |
 | `observe [model.npz] [steps]` | Predicts on the live game. Sends no keys. |
@@ -52,21 +52,36 @@ Model files for movement are never overwritten, so pick a new name each time.
         |  labels.jsonl
    +----+------------------------------+
    |                                   |
- scripts/labeler.rs (Rust)          shadow/bot.py (Python)
+ shadow/cnn.py (network)            shadow/bot.py
  screen + intent classifiers        movement classifier
    |                                   |
  suggestions.jsonl -> review        play: xdotool, movement keys only
 ```
 
-### The three classifiers
+### The classifiers
 
-| Task | Input | Method | Classes |
-|---|---|---|---|
-| Screen | 48x27 grayscale | Nearest class average (Rust) | Gameplay, Inventory, Modal, Yes/no prompt, Death, Press any key, Unknown, Menu, Map |
-| Intent | 48x27 grayscale + recorded key | Nearest class average (Rust) | Explore, Descend, Loot, Gear, Recover, Altar, Unknown |
-| Movement | 32x18 colour view + enlarged centre crop (7,776 values) | 3 nearest neighbours, distance-weighted (NumPy) | 8 directions, or abstain |
+| Task | Input | Method |
+|---|---|---|
+| Screen | 96x60 grayscale | Small convolutional network (`shadow/cnn.py`) |
+| Intent | 96x60 grayscale + recorded key | The same network design |
+| Movement | 32x18 colour view + centre crop | 3 nearest neighbours |
+| Inventory (experimental) | 160x90 grayscale | 3 nearest neighbours, predicts your key |
 
-All run on CPU. None is a neural network. `Unknown` labels are never used to train the Rust classifiers.
+The network has three convolution layers (8, 16, 32 channels) and a 64-unit layer. It is written in NumPy, trains on the CPU in a few minutes and samples rare classes more often. A window larger than 2560x1440 is cropped to the centred game picture first.
+
+Held-out accuracy, 5 folds of 100-frame blocks:
+
+| Screen | Correct | | Intent | Correct |
+|---|---|---|---|---|
+| Gameplay | 2458/2467 | | Explore | 88% |
+| Inventory | 130/130 | | Loot | 61% |
+| Yes/no prompt | 35/43 | | Recover | 37% |
+| Map | 12/16 | | Descend | 22% |
+| Modal | 127/184 | | Altar | 0% |
+
+Neighbouring blocks come from the same two sessions, so expect lower accuracy on new play. Training on one session and testing on the other, gameplay scored 99% both ways, inventory 74% to 96%, modal about 65%. Yes/no prompts and map mostly failed in the harder direction. Death and Press any key have too few frames to measure. Run `python -m shadow.cnn_eval` to repeat the block test.
+
+The older Rust nearest-average classifier is still there: `python -m shadow.labeler train` uses it, `bash shadow.sh train` uses the network.
 
 ### When it gives up
 * **Movement** abstains if the winning vote share is below 0.6, the nearest example is farther than 0.45, the frame is blank, or the nearest example is a non-gameplay screen.
@@ -129,7 +144,7 @@ scripts/    record_shadow.py (recorder), labeler.rs (Rust classifiers)
 shadow/     annotate_frames.py (labeling GUI), labeler.py (Rust bridge), bot.py (movement model)
             frames.py, cli.py, dataset.py, audit.py, extract.py, adapter.py ...
             starter-screen.bin, starter-intent.bin
-models/     screen.bin, intent.bin, compiled labeler
+models/     screen.npz, intent.npz, inventory.npz (local, not committed)
 sessions/   your recordings (keep together with labels.jsonl)
 examples/   110 frames of one historical recording
 docs/       specification (04-players-shadow.md) and technical references
@@ -144,4 +159,10 @@ tests/      unit tests:  python -m unittest discover -s tests
 * The recorder saves only allowlisted keys, so a recording is not a complete history of play.
 * No combat, inventory, stairs, death or reset handling: the Shadow only moves.
 * The larger design in `docs/` (neural policy, duration prediction, promotion gates) is mostly not built. `evaluate` and `export` are not implemented.
-* `screen.bin` and `intent.bin` have no recorded accuracy on independent data.
+* There is no untouched test session yet.
+
+## 8. Browser labeler, inventory and run history
+
+* `bash shadow.sh web` opens a labeler at http://127.0.0.1:8765. Shift+arrows selects a range, `1`-`9` sets the screen, `q`-`u` the intent, `m` accepts the recorded movement key, `z` undoes.
+* `bash shadow.sh inventory` trains the inventory model. `SHADOW_INVENTORY=1 bash shadow.sh observe` tries it. It does not yet transfer between sessions, and never sends drop.
+* After each recording the deepest floor is saved to `runs.jsonl`; `bash shadow.sh runs` shows it. Your first 10 runs are the baseline, compared with your latest 10 by a permutation test to flag luck. Labs is counted after Hall 8.
