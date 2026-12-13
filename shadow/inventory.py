@@ -5,6 +5,7 @@ import numpy as np
 from PIL import Image
 from .frames import queue
 from .ingest import safe,records
+from .view import game_view
 
 NONE='NOT_INVENTORY'
 NAVIGATE=('up','down','left','right','h','j','k','l','tab','i','esc')
@@ -14,7 +15,7 @@ CLASSES=(NONE,)+NAVIGATE+USE+('d',)
 XKEYS=dict(up='Up',down='Down',left='Left',right='Right',tab='Tab',esc='Escape',enter='Return')
 
 def features(image):
-    v=np.asarray(image.convert('L').resize((160,90),Image.Resampling.BOX),np.float32).ravel()
+    v=np.asarray(game_view(image).convert('L').resize((160,90),Image.Resampling.BOX),np.float32).ravel()
     v=np.sqrt(v); return v/max(float(np.linalg.norm(v)),1.0)
 
 def dataset(sessions,annotations,reviewer='player',negatives=600):

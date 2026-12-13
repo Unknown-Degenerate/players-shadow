@@ -11,6 +11,7 @@ import tempfile
 import tkinter as tk
 from tkinter import ttk, messagebox
 from PIL import Image, ImageTk
+from shadow.view import game_view
 
 SCREENS = ('GAMEPLAY','INVENTORY','MODAL','YES_NO_PROMPT','DEATH','PRESS_ANY_KEY','UNKNOWN')
 IDENTITY = ('sample_id','session_id','frame','frame_sha256')
@@ -24,7 +25,7 @@ def load_frame(root, row):
     if hashlib.sha256(data).hexdigest() != row['frame_sha256']:
         raise ValueError('Frame SHA256 mismatch')
     with Image.open(io.BytesIO(data)) as im:
-        return im.convert('RGB')
+        return game_view(im)
 
 def save_records(path, records):
     fd, name = tempfile.mkstemp(dir=path.parent, prefix='.annotations-')

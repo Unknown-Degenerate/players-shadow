@@ -5,6 +5,7 @@ from pathlib import Path
 from PIL import Image
 from .frames import queue,IDENTITY
 from .ingest import safe
+from .view import game_view
 from .labeler import BASE,SCREENS,INTENTS,merge
 
 class Store:
@@ -70,7 +71,7 @@ def handler(store,port):
                 kind,i=s.path.strip('/').split('/'); r=store.rows[int(i)]
                 path=safe(store.root,r['session_id']+'/'+r['frame'])
                 with Image.open(path) as im:
-                    im=im.convert('RGB'); im.thumbnail((160,100) if kind=='thumb' else (1600,1000))
+                    im=game_view(im); im.thumbnail((160,100) if kind=='thumb' else (1600,1000))
                     b=io.BytesIO(); im.save(b,'JPEG',quality=85)
                 s.send(b.getvalue(),'image/jpeg')
             except (ValueError,IndexError,OSError): s.send({},code=404)

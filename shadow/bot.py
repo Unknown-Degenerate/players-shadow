@@ -1,5 +1,6 @@
 """CPU-only, distance-weighted visual imitation from reviewed PNGs."""
 import json
+import sys
 from collections import Counter
 from pathlib import Path
 import numpy as np
@@ -9,10 +10,11 @@ from .ingest import safe, digest
 
 CLASSES = ACTIONS + (STOP,)
 VERSION = 'shadow-visual-knn-1'
+from .view import game_view
 
 
 def features(image):
-    full = image.convert('RGB').resize((128,72), Image.Resampling.BOX)
+    full = game_view(image).resize((128,72), Image.Resampling.BOX)
     small = full.resize((32,18), Image.Resampling.BOX)
     center = full.crop((24,18,80,54))
     # Square root preserves dim paths against the black dungeon background.
@@ -51,7 +53,7 @@ def fit(root, annotations, out, reviewer=None, validation_session=None, validati
             return features(im)
     x=np.stack([read(r) for r,_ in train])
     y=np.array([CLASSES.index(a) for _,a in train])
-    report=dict(version=VERSION,classes=CLASSES,train=len(train),support=dict(counts),
+    report=dict(version=VERSION,view='16x9',classes=CLASSES,train=len(train),support=dict(counts),
                 validation=len(val),annotation_sha256=digest(Path(annotations)),
                 reviewer=reviewer,validation_session=validation_session,validation_start=validation_start,
                 embargo=32 if validation_start else 0,excluded=len(pairs)-len(train)-len(val),
@@ -76,6 +78,8 @@ def load(path):
         not np.isfinite(x).all() or y.dtype.kind not in 'iu' or
         y.min()<0 or y.max()>=len(CLASSES)):
         raise ValueError('incompatible visual model')
+    if meta.get('view')!='16x9':
+        print(f'Warning: {path} was trained before 16:9 cropping; retrain it.',file=sys.stderr)
     return x,y
 
 
