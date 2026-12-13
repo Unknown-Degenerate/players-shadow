@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import io
 import json
+import time
 import os
 from pathlib import Path
 import tempfile
@@ -60,6 +61,37 @@ def newest_pending(root, records, reviewer, mode='screen'):
         if any(target(saved(r),mode) is None for r in rows):
             return rows
     return []
+
+
+def choose(sessions, ask=input):
+    """Pick a recording, then a frame to start at. Returns None to quit."""
+    from shadow.frames import session_rows
+    folders=[d for d in Path(sessions).iterdir()
+             if (d/'actions.jsonl').is_file() and not (d/'.recording').exists()] if Path(sessions).is_dir() else []
+    folders.sort(key=lambda d:(d/'actions.jsonl').stat().st_mtime,reverse=True)
+    if not folders:
+        print('No finished recordings found'); return None
+    while True:
+        print('\nRecordings, newest first:')
+        for i,d in enumerate(folders,1):
+            when=time.strftime('%Y-%m-%d %H:%M',time.localtime((d/'actions.jsonl').stat().st_mtime))
+            count=len(list((d/'frames').glob('*.png')))
+            print(f'{i:3}) {when}  {count:6} frames  {d.name[:24]}')
+        pick=ask('Recording number (q quits): ').strip().lower()
+        if pick in ('q','0'): return None
+        if not (pick.isdecimal() and 1<=int(pick)<=len(folders)):
+            print('Not in the list'); continue
+        folder=folders[int(pick)-1]
+        numbers=[r['action_id'] for r in session_rows(folder)]
+        if not numbers:
+            print('That recording has no usable frames'); continue
+        top=numbers[-1]//100*100
+        while True:
+            text=ask(f'Start at frame, in hundreds (0-{top}, Enter = 0, b goes back): ').strip().lower()
+            if text=='b': break
+            if text=='' or (text.isdecimal() and int(text)<=numbers[-1]):
+                return folder.name,int(text or 0)//100*100
+            print('Out of range')
 
 
 def pass_window(a, records, rows, predictions):
@@ -143,7 +175,7 @@ def pass_window(a, records, rows, predictions):
     ttk.Button(side,text='Skip without saving',command=lambda:show(pos+1)).pack(fill='x')
     canvas.bind('<Configure>',redraw)
     root.bind('<KeyPress>',press)
-    show(0 if a.all else next((i for i in range(len(rows)) if pending(i)),0))
+    show(next((i for i,r in enumerate(rows) if r['action_id']>=getattr(a,'start',0)),0) if a.all else next((i for i in range(len(rows)) if pending(i)),0))
     canvas.focus_set()
     root.mainloop()
 
@@ -162,7 +194,10 @@ def pass_rows(a,records):
         index={r['sample_id']:r for r in queue(a.sessions)}
         rows=[dict(index[r['sample_id']],task=r['task']) for r in flagged]
     else:
-        if a.all:
+        if getattr(a,'session',None):
+            from shadow.frames import session_rows
+            rows=list(session_rows(a.sessions/a.session))
+        elif a.all:
             rows=[r for r in queue(a.sessions) if labeler.eligible(records.get((r['sample_id'],a.reviewer),{}).get('labels',{}),a.mode)]
         else:
             rows=newest_pending(a.sessions,records,a.reviewer,a.mode)
@@ -187,7 +222,14 @@ def main():
     p.add_argument('--reviewer', default='player')
     p.add_argument('--mode',choices=['screen','intent','review','actions'],default='screen')
     p.add_argument('--threshold',type=float,default=.25)
+    p.add_argument('--choose',action='store_true',help='Ask which recording and frame to start at')
     a = p.parse_args()
+    a.session,a.start=None,0
+    if a.choose:
+        picked=choose(a.sessions)
+        if not picked: return
+        a.session,a.start=picked
+        a.all=True
     if a.mode=='review' and a.all: p.error('review selects pending frames only')
     if a.mode=='actions': a.all=True
     if not a.reviewer.strip() or a.reviewer.strip()!=a.reviewer: p.error('Invalid reviewer')
