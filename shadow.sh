@@ -22,6 +22,7 @@ record_game() {
     window=$(select_game_window)
     echo "Press F12 to stop recording."
     "$python_bin" scripts/record_shadow.py --window "$window"
+    "$python_bin" -m shadow.runs scan || echo "Run scan failed; try: bash shadow.sh runs" >&2
 }
 
 label_frames() {
@@ -74,7 +75,7 @@ Player’s Shadow
  3) Resume screen labeling
  4) Browse all screen labels
  5) Label player intent in gameplay frames
- 6) Train the Rust classifiers and generate suggestions
+ 6) Train the neural classifiers and generate suggestions
  7) Review uncertain predictions
  8) Refresh label suggestions
  9) Correct movement labels
@@ -89,6 +90,7 @@ MENU
 13) Test a prediction on a saved frame
 14) Label in the browser
 15) Train the inventory model
+16) Show run history and baseline
 
  0) Quit
 MENU
@@ -105,7 +107,7 @@ case "${mode:-1}" in
     3|label|screen) label_frames ;;
     4|all) label_frames --all ;;
     5|intent) label_frames --mode intent ;;
-    6|train) "$python_bin" -m shadow.labeler train
+    6|train) SHADOW_CLASSIFIER=cnn "$python_bin" -m shadow.labeler train
              "$python_bin" -m shadow.labeler suggest --threshold "$threshold" ;;
     7|review) label_frames --mode review --threshold "$threshold" ;;
     8|suggest) "$python_bin" -m shadow.labeler suggest --threshold "$threshold" ;;
@@ -117,6 +119,7 @@ case "${mode:-1}" in
     13|offline) test_bot offline "${2:-}" "${3:-}" ;;
     14|web) "$python_bin" -m shadow.webui ;;
     15|inventory) "$python_bin" -m shadow.inventory train ;;
+    16|runs) "$python_bin" -m shadow.runs scan ;;
     0|quit) exit 0 ;;
     -h|--help|help) menu
         echo 'Usage: bash shadow.sh observe|play [MODEL.npz] [STEPS]'

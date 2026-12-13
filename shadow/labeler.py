@@ -64,11 +64,16 @@ def decision(mode,i,v,far,n,threshold):
                 reasons=reasons,training_support=int(n),threshold=threshold)
 
 def predict(model,mode,data,threshold=.25):
+    if str(model).endswith('.npz'):
+        from . import cnn
+        return [decision(mode,*parts,threshold) for parts in cnn.predict(model,data)]
     out=subprocess.check_output([binary(),'predict',mode,model],input=data,text=False)
     return [decision(mode,*parts,threshold) for parts in
             (s.split() for s in out.decode().splitlines())]
 
 def model_path(mode):
+    network=BASE/'models'/(mode+'.npz')
+    if network.exists(): return network
     trained=BASE/'models'/(mode+'.bin')
     return trained if trained.exists() else BASE/'shadow'/('starter-'+mode+'.bin')
 
@@ -89,6 +94,12 @@ def run(args):
     selected={m:[] for m in tasks}
     support={m:Counter() for m in tasks}
     print("Reading frames for",args.command,flush=True)
+    use_cnn=os.environ.get('SHADOW_CLASSIFIER')=='cnn'
+    def pack(image,row,m):
+        network=use_cnn if args.command=='train' else str(model_path(m)).endswith('.npz')
+        if not network: return encode(image,row,m)
+        from . import cnn
+        return cnn.encode(image,encode(image,row,m)[-32:])
     for row in queue(args.sessions):
         old=known.get(row['sample_id'])
         if old and any(row[k]!=old[k] for k in IDENTITY): raise ValueError('changed frame '+row['sample_id'])
@@ -102,17 +113,26 @@ def run(args):
                 support[m][value]+=1
             elif value is not None or not model_path(m).exists(): continue
             path=safe(args.sessions,row['session_id']+'/'+row['frame'])
-            with Image.open(path) as image: payload[m].extend(encode(image,row,m))
+            with Image.open(path) as image: payload[m].extend(pack(image,row,m))
             selected[m].append(row)
     predictions=[]
     for m in tasks:
         path=model_path(m)
         if args.command=='train':
-            path=BASE/'models'/(m+'.bin')
+            path=BASE/'models'/(m+('.npz' if use_cnn else '.bin'))
             if len(support[m])<2:
                 print(m,'needs two distinct reviewed classes. Existing model unchanged.')
                 continue
-            data=subprocess.check_output([binary(),'train',m],input=payload[m])
+            if use_cnn:
+                import numpy as np
+                from . import cnn
+                rows=np.frombuffer(bytes(x for i in range(0,len(payload[m]),cnn.D+1)
+                                         for x in payload[m][i+1:i+cnn.D+1]),np.uint8).reshape(-1,cnn.D)
+                data=cnn.dumps(cnn.fit(rows,np.frombuffer(bytes(payload[m][::cnn.D+1]),np.uint8)))
+            else:
+                data=subprocess.check_output([binary(),'train',m],input=payload[m])
+                # An older network would otherwise still take priority.
+                (BASE/'models'/(m+'.npz')).unlink(missing_ok=True)
             with tempfile.NamedTemporaryFile(dir=path.parent,delete=False) as f:
                 f.write(data)
             os.replace(f.name,path)
