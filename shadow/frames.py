@@ -4,6 +4,7 @@ from collections import defaultdict
 from pathlib import Path
 from .align import map_action
 from .ingest import discover, safe, digest, records
+from .progress import track
 from .raw_schema import errors
 
 IDENTITY = ('sample_id','session_id','frame','frame_sha256')
@@ -12,9 +13,9 @@ STOP = 'ABSTAIN'
 
 
 def queue(root):
-    for folder in discover(Path(root)):
-        if not (folder/'.recording').exists():
-            yield from session_rows(folder)
+    folders=[f for f in discover(Path(root)) if not (f/'.recording').exists()]
+    total=sum(1 for f in folders for _ in (f/'frames').glob('*.png'))
+    yield from track((row for f in folders for row in session_rows(f)),'Reading recordings',total)
 
 
 def session_rows(folder):

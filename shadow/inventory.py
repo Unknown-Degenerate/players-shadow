@@ -6,6 +6,7 @@ from PIL import Image
 from .frames import queue
 from .ingest import safe,records
 from .view import game_view
+from .progress import track
 
 NONE='NOT_INVENTORY'
 NAVIGATE=('up','down','left','right','h','j','k','l','tab','i','esc')
@@ -28,7 +29,7 @@ def dataset(sessions,annotations,reviewer='player',negatives=600):
         elif screen not in (None,'INVENTORY','UNKNOWN'): other.append((r,NONE))
     other=other[::max(1,len(other)//negatives)]
     out=[]
-    for r,y in inv+other:
+    for r,y in track(inv+other,'Preparing inventory frames'):
         with Image.open(safe(Path(sessions),r['session_id']+'/'+r['frame'])) as im:
             out.append((features(im),CLASSES.index(y),r['session_id']))
     if not inv: raise ValueError('no labelled inventory frames with a usable key')

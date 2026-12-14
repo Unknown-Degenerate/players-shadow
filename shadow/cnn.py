@@ -4,6 +4,7 @@ import numpy as np
 from numpy.lib.stride_tricks import sliding_window_view
 from PIL import Image
 from .view import game_view
+from .progress import track
 
 W,H=96,60
 D=W*H+32
@@ -74,7 +75,7 @@ def fit(rows,y,epochs=8,seed=0):
     p=init(len(classes),rng)
     m=[np.zeros_like(v) for v in p]; s=[np.zeros_like(v) for v in p]
     steps=max(150,epochs*len(y)//32)
-    for t in range(1,steps+1):
+    for t in track(range(1,steps+1),'Training network'):
         ids=rng.choice(len(y),32,p=weight)
         img,key=unpack(rows[ids])
         # Small shifts and brightness changes, so one window position is not memorised.

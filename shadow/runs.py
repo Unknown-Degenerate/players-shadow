@@ -3,6 +3,7 @@ import argparse,json,random,statistics
 from pathlib import Path
 from PIL import Image
 from . import depth
+from .progress import track
 
 # Floors before each area. Assumes Labs follows Hall 8; edit if the game differs.
 OFFSETS={'Hall':0,'Labs':8}
@@ -12,7 +13,7 @@ def scan_session(folder,known,every=5):
     frames=sorted((folder/'frames').glob('*.png'))
     picked=sorted(set(frames[::every]+frames[-10:]))
     runs=[]; best=None; unread=[]
-    for f in picked:
+    for f in track(picked,'Reading floors'):
         with Image.open(f) as im:
             seen=depth.read(im,known)
             if seen is None:

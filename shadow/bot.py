@@ -11,6 +11,7 @@ from .ingest import safe, digest
 CLASSES = ACTIONS + (STOP,)
 VERSION = 'shadow-visual-knn-1'
 from .view import game_view
+from .progress import track
 
 
 def features(image):
@@ -51,7 +52,7 @@ def fit(root, annotations, out, reviewer=None, validation_session=None, validati
             raise ValueError('frame changed during training')
         with Image.open(path) as im:
             return features(im)
-    x=np.stack([read(r) for r,_ in train])
+    x=np.stack([read(r) for r,_ in track(train,'Preparing training frames')])
     y=np.array([CLASSES.index(a) for _,a in train])
     report=dict(version=VERSION,view='16x9',classes=CLASSES,train=len(train),support=dict(counts),
                 validation=len(val),annotation_sha256=digest(Path(annotations)),
@@ -59,7 +60,7 @@ def fit(root, annotations, out, reviewer=None, validation_session=None, validati
                 embargo=32 if validation_start else 0,excluded=len(pairs)-len(train)-len(val),
                 promotion_ready=False)
     if val:
-        predictions=[predict((x,y),read(r)) for r,_ in val]
+        predictions=[predict((x,y),read(r)) for r,_ in track(val,'Checking validation frames')]
         correct=sum(p['action']==a for p,(_,a) in zip(predictions,val))
         report.update(correct=correct,accuracy=correct/len(val),
                       validation_support=dict(Counter(a for _,a in val)),
